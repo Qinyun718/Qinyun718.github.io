@@ -30,7 +30,9 @@
     noteFilter = "all",
     flashTimer;
   const getRoute = () =>
-    ["guide", "compare", "notes", "timeline"].includes(location.hash.slice(1))
+    ["guide", "compare", "expenses", "notes", "timeline"].includes(
+      location.hash.slice(1),
+    )
       ? location.hash.slice(1)
       : "guide";
   function notice(msg) {
@@ -99,7 +101,7 @@
       ) +
       `<div class="toolbar" aria-label="筛选湾区">${["全部", "亚龙湾", "海棠湾"].map((b) => `<button class="chip" aria-pressed="${b === bay}" data-bay="${b}">${b} · ${hotels.filter((h) => b === "全部" || h.bay === b).length}</button>`).join("")}</div>
  <div class="catalog">${subset.map((h) => `<article class="card"><div class="meta"><span>${h.bay}</span><span class="status ${h.nov ? "target" : ""}">${h.status}</span></div><h3>${h.name}</h3><p class="plan">${h.plan}</p><div class="amount price"><small>约 ¥</small>${(Math.round(estimate(h).total / 100) * 100).toLocaleString("zh-CN")}</div><p class="caption">含新增 ${estimate(h).extraUnits} 间 × 2 晚及补餐<br>30 人原套餐 ¥${h.price} · ${h.priceLabel}</p><div class="cardend"><button class="link" data-detail="${h.id}">套餐与菜单 ↗</button><label class="check"><input type="checkbox" aria-label="对比${h.name}" data-choose="${h.id}" ${selected.has(h.id) ? "checked" : ""}>对比</label></div></article>`).join("")}</div>
- <p class="fine">进入「并排对比」可查看 18 万、19 万和 20 万三档总预算的布置与摄影额度。</p>`;
+ <p class="fine">进入「开销明细」可核对婚策、影像、礼服、接送和看场费用。并排对比按 18 万、19 万和 20 万显示结余。</p>`;
   }
   const infoRows = [
     ["档期与限制", "dates"],
@@ -117,7 +119,7 @@
     const h = byId(id);
     if (!h) return;
     $("#detail-body").innerHTML =
-      `<button class="closer" data-close aria-label="关闭详情">关闭 ×</button><div class="meta">${h.bay} · ${h.status}</div><h2 class="detail-title" id="detail-title">${h.full}</h2><p>${h.plan} · 30 人原套餐</p><div class="price"><small>¥</small>${h.price}</div><p class="fine">${h.priceLabel}</p>${budgetLedger(h)}${breakdown(h)}<h3>套餐与菜单</h3><dl class="details-grid">${infoRows.map(([label, key]) => `<div><dt>${label}</dt><dd>${h[key]}</dd></div>`).join("")}</dl><div class="detail-actions"><a href="${h.url}" target="_blank" rel="noreferrer">酒店官方场地页 ↗</a><button class="primary" data-new="${id}">记录这家酒店</button></div>`;
+      `<button class="closer" data-close aria-label="关闭详情">关闭 ×</button><div class="meta">${h.bay} · ${h.status}</div><h2 class="detail-title" id="detail-title">${h.full}</h2><p>${h.plan} · 30 人原套餐</p><div class="price"><small>¥</small>${h.price}</div><p class="fine">${h.priceLabel}</p>${wholeLedger(h)}${breakdown(h)}<h3>套餐与菜单</h3><dl class="details-grid">${infoRows.map(([label, key]) => `<div><dt>${label}</dt><dd>${h[key]}</dd></div>`).join("")}</dl><div class="detail-actions"><a href="${h.url}" target="_blank" rel="noreferrer">酒店官方场地页 ↗</a><button class="primary" data-new="${id}">记录这家酒店</button></div>`;
     dialog.showModal();
     dialog.scrollTop = 0;
   }
@@ -167,25 +169,291 @@
     const creative = afterHotel - other;
     return { afterHotel, creative, decor: creative - photo };
   }
-  function budgetLedger(h) {
-    const caps = budgetCaps(),
-      total = estimate(h).total,
-      other = reserve(),
-      photo = photography();
-    const row = (label, amountFor, summary = false) =>
-      `<tr><th scope="row">${label}</th>${caps.map((cap) => `<td${summary ? ' class="ledger-total"' : ""}>${amountFor(cap)}</td>`).join("")}</tr>`;
-    const at = (cap) => allocation(cap, total, other, photo);
-    const signed = (n) => (n < 0 ? "缺 " + money(-n) : money(n));
-    return `<section class="budget-ledger"><h3>整场预算怎么分</h3>
-      <p class="fine">${people} 位 · 两晚 · ${monthName()}${scenarioNames[tier]}估算，金额单位为元。缺口表示按当前预留还差的金额。</p>
-      <div class="scroll" tabindex="0" aria-label="整场预算逐项明细"><table class="cost-summary"><thead><tr><th>项目</th>${caps.map((cap) => `<th>${capLabel(cap)}总预算</th>`).join("")}</tr></thead><tbody>
-      ${row("酒店房餐及费用预留", () => money(total))}
-      ${row("扣酒店后结余", (cap) => signed(at(cap).afterHotel))}
-      ${row("其他开支与应急", () => money(other))}
-      ${row("布置＋影像可用", (cap) => signed(at(cap).creative), true)}
-      ${row("摄影＋摄像规划额", () => money(photo))}
-      ${row("策划与现场布置可用", (cap) => signed(at(cap).decor), true)}
-      </tbody></table></div></section>`;
+  const costPrefix = "sanya-wedding.expenses.v1.";
+  const includeVisit = () => allowance(costPrefix + "includeVisit", 1) !== 0;
+  function whole(h) {
+    return weddingEstimate(
+      h,
+      estimate(h),
+      people,
+      (key, fallback) => allowance(costPrefix + key, fallback),
+      includeVisit(),
+    );
+  }
+  const exactBalance = (n) => (n < 0 ? "缺 " : "余 ") + money(Math.abs(n));
+  function src(id) {
+    if (!id) return "";
+    const [label, url] = expenseSources[id];
+    return (
+      '<a href="' +
+      url +
+      '" target="_blank" rel="noreferrer">' +
+      label +
+      " ↗</a>"
+    );
+  }
+  function fullTotals(cols) {
+    const caps = budgetCaps();
+    return (
+      '<div class="scroll" tabindex="0" role="region" aria-label="整场预算对比"><table class="cost-summary"><thead><tr><th>酒店</th><th>酒店房餐</th><th>酒店外及另选项目</th><th>预计支出</th><th>备用金</th><th>含备用金总额</th>' +
+      caps.map((c) => "<th>" + capLabel(c) + "余额</th>").join("") +
+      "</tr></thead><tbody>" +
+      cols
+        .map((h) => {
+          const w = whole(h);
+          return (
+            '<tr><th scope="row"><button class="link" data-expense-hotel="' +
+            h.id +
+            '">' +
+            h.name +
+            " ↗</button><small>" +
+            basis(h) +
+            "</small></th>" +
+            [w.venueSpend, w.other, w.spend, w.buffer, w.total]
+              .map((n) => "<td>" + money(n) + "</td>")
+              .join("") +
+            caps
+              .map(
+                (c) =>
+                  '<td><strong class="' +
+                  (w.total > c ? "shortfall" : "") +
+                  '">' +
+                  exactBalance(c - w.total) +
+                  "</strong></td>",
+              )
+              .join("") +
+            "</tr>"
+          );
+        })
+        .join("") +
+      "</tbody></table></div>"
+    );
+  }
+  function wholeLedger(h) {
+    const w = whole(h);
+    return (
+      '<section class="budget-ledger"><h3>预计为这场婚礼准备多少钱</h3><p>酒店房餐 ' +
+      money(w.venueSpend) +
+      "，婚策、影像、看场及所选项目 " +
+      money(w.other) +
+      "，预计支出 <b>" +
+      money(w.spend) +
+      "</b>。再留 " +
+      money(w.buffer) +
+      " 备用，合计 <b>" +
+      money(w.total) +
+      '</b>。</p><button data-expense-hotel="' +
+      h.id +
+      '">查看或修改每笔开销 →</button></section>'
+    );
+  }
+  function expenseOverview(w) {
+    const caps = budgetCaps();
+    return (
+      '<div class="spend-metrics">' +
+      [
+        ["酒店房餐", w.venueSpend],
+        ["酒店外及另选项目", w.other],
+        ["预计支出", w.spend],
+        ["备用金", w.buffer],
+        ["合计需准备", w.total],
+      ]
+        .map(
+          ([label, value]) =>
+            "<div><small>" +
+            label +
+            "</small><b>" +
+            money(value) +
+            "</b></div>",
+        )
+        .join("") +
+      "</div>" +
+      '<div class="scroll" tabindex="0" aria-label="可用预算与缺口"><table class="cost-summary"><thead><tr><th>预算</th>' +
+      caps.map((c) => "<th>" + capLabel(c) + "</th>").join("") +
+      "</tr></thead><tbody>" +
+      "<tr><th>扣备用金后余额</th>" +
+      caps
+        .map(
+          (c) =>
+            '<td class="' +
+            (c < w.total ? "shortfall" : "") +
+            '"><b>' +
+            exactBalance(c - w.total) +
+            "</b></td>",
+        )
+        .join("") +
+      "</tr>" +
+      "<tr><th>可给婚策、影像及晚宴布置</th>" +
+      caps
+        .map(
+          (c) =>
+            "<td>" +
+            (c - w.total + w.creative < 0
+              ? "缺 " + money(w.total - c - w.creative)
+              : money(c - w.total + w.creative)) +
+            "</td>",
+        )
+        .join("") +
+      "</tr>" +
+      "<tr><th>这套方案已安排</th>" +
+      caps.map(() => "<td>" + money(w.creative) + "</td>").join("") +
+      "</tr>" +
+      "<tr><th>基础婚策整包签约上限¹</th>" +
+      caps
+        .map((c) => {
+          const limit =
+            c - w.total + w.items.find((item) => item.id === "package").amount;
+          return (
+            "<td>" +
+            (limit < 0 ? "缺 " + money(-limit) : money(limit)) +
+            "</td>"
+          );
+        })
+        .join("") +
+      '</tr></tbody></table></div><p class="fine">¹ 保留额外机位、晚宴布置、其余行程和备用金后，可给基础婚策整包的最高总价。缺额表示即使整包免费仍超预算。</p>'
+    );
+  }
+  function expenseField(item, count) {
+    const value = count ? item.count : item.chosen;
+    const key = count ? item.countKey : item.key;
+    return (
+      '<label class="cost-field">' +
+      (count ? "数量 · " + item.unit : "单价 · 元") +
+      '<input type="number" aria-label="' +
+      item.name +
+      (count ? "数量" : "单价") +
+      '" min="0" max="' +
+      (count ? "9999" : "9999999") +
+      '" step="' +
+      (count ? "1" : "0.01") +
+      '" data-cost-key="' +
+      key +
+      '" value="' +
+      value +
+      '" placeholder="' +
+      (count ? item.qty : item.rate) +
+      '"></label>'
+    );
+  }
+  function expenseRow(item) {
+    return (
+      '<div class="expense-row" data-item="' +
+      item.id +
+      '"><div><b>' +
+      item.name +
+      '</b><small class="expense-basis">' +
+      item.basis +
+      " · 默认 " +
+      item.qty +
+      " " +
+      item.unit +
+      " × " +
+      money(item.rate) +
+      "</small><p>" +
+      item.note +
+      (item.source ? " " + src(item.source) : "") +
+      '</p></div><div class="expense-numbers">' +
+      expenseField(item, true) +
+      expenseField(item, false) +
+      "<strong data-line-total>" +
+      money(item.amount) +
+      "</strong></div></div>"
+    );
+  }
+  function expensePage() {
+    const h = byId(currentHotel),
+      w = whole(h);
+    root.innerHTML =
+      section(
+        "整场开销明细",
+        "按酒店看一场婚礼的钱花在哪里。公开样价查阅于 2026 年 12 月 2 日，2027 年底的档期、供应商差价和进场条件待书面确认。",
+      ) +
+      '<div class="panel"><div class="controls"><label class="field">查看酒店<select id="expense-hotel">' +
+      hotelOptions(h.id) +
+      "</select></label><div><small>当前房餐口径</small><div>" +
+      monthName() +
+      " · " +
+      people +
+      " 位 · 两晚 · " +
+      scenarioNames[tier] +
+      (h.id === "westin"
+        ? " · " + (westinPlan === "music" ? "乐章" : "旋律")
+        : "") +
+      '</div><a href="#compare">调整月份、人数及酒店档位 ↗</a></div><label class="check"><input id="include-visit" type="checkbox" ' +
+      (includeVisit() ? "checked" : "") +
+      ">将元旦看场计入总预算</label></div></div>" +
+      '<div id="expense-overview">' +
+      expenseOverview(w) +
+      '</div><p class="fine">酒店房餐已计全员住宿、早餐、抵达日晚餐、婚礼日午餐与婚宴。工作台把酒店专项预留移至备用金。酒店房餐的跨期样价调整仍计入预计支出。<button class="link" data-detail="' +
+      h.id +
+      '">查看' +
+      h.name +
+      "房餐算式 ↗</button></p><p><b>" +
+      h.name +
+      "需核对的套餐权益</b>　" +
+      hotelExpenseQuestions[h.id] +
+      "</p>" +
+      '<p class="cost-formula">单价和数量都能改，填 0 可取消，清空恢复默认。常用项目在各酒店间共用，接送及酒店加项按酒店单存。修改仅保存在当前浏览器。</p>' +
+      expenseGroups
+        .map((g, i) => {
+          const rows = w.items.filter(
+            (item) => item.group === g && item.id !== "buffer",
+          );
+          return (
+            '<details class="panel expense-group" ' +
+            (i === 0 ? "open" : "") +
+            "><summary><span>" +
+            g +
+            '</span><strong data-group="' +
+            i +
+            '">' +
+            money(rows.reduce((n, r) => n + r.amount, 0)) +
+            "</strong></summary>" +
+            rows.map(expenseRow).join("") +
+            "</details>"
+          );
+        })
+        .join("") +
+      '<details class="panel expense-group"><summary><span>备用金与押金</span><strong data-buffer>' +
+      money(w.buffer) +
+      "</strong></summary>" +
+      expenseRow(w.items.find((item) => item.id === "buffer")) +
+      "<p>酒店专项还留 <b data-hotel-reserve>" +
+      money(w.remainingHotelReserve) +
+      "</b>。酒店确认的进场费、雨备费会先从专项转入预计支出，超出部分才增加总额。例如常规酒店专项为 3,000 元，若雨备净加价确定为 10,000 元，整场准备金额会增加 7,000 元。可退的租纱、场地或房间押金只占用现金，另记押金金额、付款人和退款日。定金若抵尾款，只占合同总额的一部分。</p></details>" +
+      '<details class="panel expense-group"><summary><span>元旦带去核价的三份婚策样单</span></summary><p><b>¥19,888 · 草坪仪式。</b>唯米样单列仪式背景、座椅及团队，先核 40 把椅子、布置尺寸、到晚宴的拍摄工时及四人配置。还要核对是否含策划督导、甜品饮料及差额。若整套可等量替换，公开标价相差 ' +
+      money(39800 - 19888) +
+      "。 " +
+      src("minimal") +
+      "</p><p><b>¥39,800 · 当前测算。</b>梦中婚礼列出了花艺、椅子、迎宾及六类人员。核对档期有效性、鲜花比例、摄影摄像作品及晚宴另收什么。 " +
+      src("package") +
+      "</p><p><b>¥58,888 · 仪式及晚宴布置。</b>蘭印页面列了晚宴布置，主持、化妆、摄影和摄像均另订。换这套时须取消已覆盖的晚宴布置，再加入人员实价。 " +
+      src("dinner") +
+      "</p></details>" +
+      '<details class="panel expense-group"><summary><span>签约前要拿到哪些净加价</span></summary><p><b>销售给两份总价。</b>同一草坪、40 人、20 间两晚，分别写晴天与转室内总价，确认围场时间、路人通道、雨备厅最低消费、风雨决策时间、电力、外部供应商进场费、节假日和税服费。写明能抵扣哪一笔。</p><p><b>婚策给两张配置单。</b>一张写仪式和四桌晚宴的花量、灯位、风绳配重、运装拆和晚撤场费。另一张列出实际摄影／摄像师、服务起止、超时单价、是否含原片、精修数、完整誓词音轨、短片及交付日。请看同一团队从晨妆到夜宴的一整场交付。</p><p><b>交通按航班分组。</b>酒店大巴问清一次往返的具体班次，错峰再买商务车。若自行乘机场大巴，两湾成人票最高 25 元／人／程，40 人往返票合计最高 2,000 元，还需核对末班、站点及到房门的距离。 ' +
+      src("bus") +
+      "</p><p><b>餐饮按净人数。</b>试餐多少人、签约后能否抵扣；确认 40 人是否开齐海鲜现做档、儿童素食及过敏餐是否占保底、续杯和开瓶、户外超时、外带蛋糕切件及工作餐。另核提早入住、延迟退房和临时取消房晚的计费。</p></details>";
+  }
+  function updateExpenseValues() {
+    const w = whole(byId(currentHotel));
+    $("#expense-overview").innerHTML = expenseOverview(w);
+    for (const item of w.items) {
+      const el = root.querySelector('[data-item="' + item.id + '"]');
+      el.querySelector("[data-line-total]").textContent = money(item.amount);
+      el.querySelectorAll("input")[0].value = item.count;
+      el.querySelectorAll("input")[1].value = item.chosen;
+    }
+    expenseGroups.forEach((g, i) => {
+      root.querySelector('[data-group="' + i + '"]').textContent = money(
+        w.items
+          .filter((r) => r.group === g && r.id !== "buffer")
+          .reduce((n, r) => n + r.amount, 0),
+      );
+    });
+    root.querySelector("[data-buffer]").textContent = money(w.buffer);
+    root.querySelector("[data-hotel-reserve]").textContent = money(
+      w.remainingHotelReserve,
+    );
   }
   function totalsTable(cols) {
     const caps = budgetCaps(),
@@ -256,9 +524,9 @@
         "并排对比",
         "按相同人数、房晚和餐次核算。点酒店名可核对每个单价和估算依据。",
       ) +
-      `<div class="panel"><div class="choices">${hotels.map(choose).join("")}</div><div class="controls"><label class="field">婚礼月份<select id="month"><option value="nov" ${month === "nov" ? "selected" : ""}>2027 年 11 月</option><option value="dec" ${month === "dec" ? "selected" : ""}>2027 年 12 月</option></select></label><label class="field">计费人数（含新人）<select id="people">${[30, 35, 40, 42].map((n) => `<option value="${n}" ${people === n ? "selected" : ""}>${n} 位</option>`).join("")}</select></label><label class="field">估算情形<select id="tier">${scenarioNames.map((s, i) => `<option value="${i}" ${i === tier ? "selected" : ""}>${s}</option>`).join("")}</select></label><label class="field">威斯汀套餐<select id="westin-plan"><option value="melody" ${westinPlan === "melody" ? "selected" : ""}>旋律 · 汀海草坪</option><option value="music" ${westinPlan === "music" ? "selected" : ""}>乐章 · 微风草坪</option></select></label><label class="field">其他婚礼开支预留（元）<input id="reserve" type="number" min="0" max="99999999" value="${reserve()}"></label><label class="field">摄影＋摄像规划额（元）<input id="photo" type="number" min="0" max="99999999" value="${photography()}"></label><label class="field">自定义总预算（元，仅本机）<input id="budget" type="number" min="1" max="99999999" placeholder="可留空" value="${getBudget() || ""}"></label></div></div>` +
+      `<div class="panel"><div class="choices">${hotels.map(choose).join("")}</div><div class="controls"><label class="field">婚礼月份<select id="month"><option value="nov" ${month === "nov" ? "selected" : ""}>2027 年 11 月</option><option value="dec" ${month === "dec" ? "selected" : ""}>2027 年 12 月</option></select></label><label class="field">计费人数（含新人）<select id="people">${[30, 35, 40, 42].map((n) => `<option value="${n}" ${people === n ? "selected" : ""}>${n} 位</option>`).join("")}</select></label><label class="field">估算情形<select id="tier">${scenarioNames.map((s, i) => `<option value="${i}" ${i === tier ? "selected" : ""}>${s}</option>`).join("")}</select></label><label class="field">威斯汀套餐<select id="westin-plan"><option value="melody" ${westinPlan === "melody" ? "selected" : ""}>旋律 · 汀海草坪</option><option value="music" ${westinPlan === "music" ? "selected" : ""}>乐章 · 微风草坪</option></select></label><label class="field">自定义总预算（元，仅本机）<input id="budget" type="number" min="1" max="99999999" placeholder="可留空" value="${getBudget() || ""}"></label></div></div>` +
       (cols.length
-        ? `<h3>18–20 万能留多少做布置</h3><p class="fine">粗体为预留影像后的布置额度，小字为布置与影像合计。缺口表示布置花费为零仍需补足的金额。表内约取整至百元，点酒店名可看逐项账单。默认其他开支 3 万元，含妆造主持服饰 1 万、交通杂项 5 千、应急 1.5 万。摄影摄像暂留 1.5 万为规划假设，可按实际报价修改。宾客机票自行承担。</p><div id="totals">${totalsTable(cols)}</div>`
+        ? `<h3>各家办完整场，需要准备多少钱</h3><p class="fine">当前非酒店方案含仪式布置、基础摄影摄像及一个额外机位，也含新人机票。余额已扣备用金。下表金额以元列示，仍属估算。点酒店名可查数量、单价和来源。</p><div id="whole-totals">${fullTotals(cols)}</div><p><button class="link" data-expense-hotel="${cols[0].id}">打开逐笔开销和可选项目 →</button></p><details class="panel"><summary>自定义布置额度试算（独立于上表）</summary><p class="fine">如果考虑自己另聘团队，可用原有的两笔预留倒推上限。此工具沿用本机记录，与整场逐项估算分开计算。</p><div class="controls"><label class="field">其他婚礼开支预留（元）<input id="reserve" type="number" min="0" max="99999999" value="${reserve()}"></label><label class="field">摄影＋摄像规划额（元）<input id="photo" type="number" min="0" max="99999999" value="${photography()}"></label></div><div id="totals">${totalsTable(cols)}</div></details>`
         : "") +
       assumptions() +
       (cols.length
@@ -393,9 +661,13 @@
       if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
-    ({ guide: catalog, compare: comparison, notes: notesPage, timeline })[
-      page
-    ]();
+    ({
+      guide: catalog,
+      compare: comparison,
+      expenses: expensePage,
+      notes: notesPage,
+      timeline,
+    })[page]();
   }
   function go(s) {
     if (location.hash === "#" + s) render();
@@ -484,7 +756,11 @@
   document.addEventListener("click", (event) => {
     const b = event.target.closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-detail")) showDetail(b.dataset.detail);
+    if (b.dataset.expenseHotel) {
+      if (dialog.open) dialog.close();
+      currentHotel = b.dataset.expenseHotel;
+      go("expenses");
+    } else if (b.hasAttribute("data-detail")) showDetail(b.dataset.detail);
     else if (b.hasAttribute("data-close")) dialog.close();
     else if (b.dataset.bay) {
       bay = b.dataset.bay;
@@ -511,7 +787,28 @@
   });
   document.addEventListener("change", (e) => {
     const el = e.target;
-    if (el.dataset.choose) {
+    if (el.id === "expense-hotel") {
+      currentHotel = el.value;
+      expensePage();
+    } else if (el.dataset.costKey || el.id === "include-visit") {
+      if (!el.checkValidity()) {
+        el.reportValidity();
+        return;
+      }
+      try {
+        if (el.id === "include-visit")
+          localStorage.setItem(
+            costPrefix + "includeVisit",
+            el.checked ? "1" : "0",
+          );
+        else if (el.value === "")
+          localStorage.removeItem(costPrefix + el.dataset.costKey);
+        else localStorage.setItem(costPrefix + el.dataset.costKey, el.value);
+        updateExpenseValues();
+      } catch {
+        notice("未能保存，请检查浏览器存储权限。");
+      }
+    } else if (el.dataset.choose) {
       if (el.checked) selected.add(el.dataset.choose);
       else selected.delete(el.dataset.choose);
       if (getRoute() === "compare") comparison();
@@ -529,6 +826,10 @@
         else localStorage.removeItem(key);
         if (el.id === "reserve") el.value = reserve();
         if (el.id === "photo") el.value = photography();
+        if (el.id === "budget" && $("#whole-totals"))
+          $("#whole-totals").innerHTML = fullTotals(
+            hotels.filter((h) => selected.has(h.id)),
+          );
         if ($("#totals"))
           $("#totals").innerHTML = totalsTable(
             hotels.filter((h) => selected.has(h.id)),
