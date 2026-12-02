@@ -19,10 +19,12 @@
     money = (n) => "¥" + n.toLocaleString("zh-CN");
   const storeKey = "sanya-wedding.fieldnotes.v1",
     statuses = ["待询价", "已询价", "已约看场", "已看场", "入围", "暂缓"];
-  const selected = new Set(["mgm", "hilton", "stregis"]);
+  const selected = new Set(hotels.map((h) => h.id));
   let bay = "全部",
-    month = "nov",
-    people = 30,
+    month = "dec",
+    people = 40,
+    tier = 1,
+    westinPlan = "melody",
     editing = null,
     currentHotel = "mgm",
     noteFilter = "all",
@@ -65,17 +67,39 @@
     `<label class="check"><input type="checkbox" data-choose="${h.id}" ${selected.has(h.id) ? "checked" : ""}>${escape(h.name)}</label>`;
   const headActions = () =>
     `<button class="primary" data-jump="compare">并排对比 <span id="sel-count">${selected.size}</span> →</button>`;
+  const estimate = (h, level = tier) =>
+    venueEstimate(h, month, people, level, westinPlan);
+  const monthName = () => (month === "dec" ? "12 月" : "11 月");
+  const balance = (value) =>
+    value < 0
+      ? "缺 " + money(Math.round(-value / 100) * 100)
+      : "余 " + money(Math.round(value / 100) * 100);
+  const basis = (h) =>
+    h.id === "stregis" && people > 30
+      ? "超员须整体重报"
+      : h[month]
+        ? "有当月套餐条款"
+        : "跨期样价外推";
+  const formatEstimate = (n) => "约 " + money(Math.round(n / 100) * 100);
+  function breakdown(h) {
+    const v = estimate(h);
+    return `<section class="estimate-detail"><h3>${people} 人两晚 · ${monthName()}房餐预算</h3>
+    <p>${scenarioNames[tier]}情形合计 <strong>${formatEstimate(v.total)}</strong>。每晚需 ${v.neededUnits} 间，另加 ${v.extraUnits} 间，连住两晚。</p>
+    <p class="fine">节省约 ${money(Math.round(estimate(h, 0).total / 100) * 100)}，偏高约 ${money(Math.round(estimate(h, 2).total / 100) * 100)}。两端按不同假设测算，实际报价可能超出。</p>
+    ${v.conditional ? `<p class="cost-warning">瑞吉原包只适用 30 人以内。以下假设可保留初见草坪和原套餐价格结构，${people} 人档期、场地和整体价格均须重报。</p>` : ""}
+    <dl class="cost-lines">${v.notes.map((n) => `<div><dt><span class="basis">${n.basis}</span>${n.label}</dt><dd><b>${money(n.amount)}</b><small>${n.detail}</small></dd></div>`).join("")}</dl></section>`;
+  }
   function catalog() {
     const subset = hotels.filter((h) => bay === "全部" || h.bay === bay);
     root.innerHTML =
       section(
         "酒店与草坪",
-        "30 人套餐，含两晚住宿。点开酒店可看适用日期、菜单和现场核对项。",
+        `${people} 位含新人，全部住两晚。卡片主价为 ${monthName()}房餐${scenarioNames[tier]}估算，点开可查每一笔。`,
         headActions(),
       ) +
       `<div class="toolbar" aria-label="筛选湾区">${["全部", "亚龙湾", "海棠湾"].map((b) => `<button class="chip" aria-pressed="${b === bay}" data-bay="${b}">${b} · ${hotels.filter((h) => b === "全部" || h.bay === b).length}</button>`).join("")}</div>
- <div class="catalog">${subset.map((h) => `<article class="card"><div class="meta"><span>${h.bay}</span><span class="status ${h.nov ? "target" : ""}">${h.status}</span></div><h3>${h.name}</h3><p class="plan">${h.plan}</p><div class="amount price"><small>¥</small>${h.price}</div><p class="caption">${h.priceLabel}</p><div class="cardend"><button class="link" data-detail="${h.id}">套餐与菜单 ↗</button><label class="check"><input type="checkbox" aria-label="对比${h.name}" data-choose="${h.id}" ${selected.has(h.id) ? "checked" : ""}>对比</label></div></article>`).join("")}</div>
- <p class="fine">金额来自套餐资料。具体档期、同日活动、场地独占和加房费用，以目标日期的书面报价为准。</p>`;
+ <div class="catalog">${subset.map((h) => `<article class="card"><div class="meta"><span>${h.bay}</span><span class="status ${h.nov ? "target" : ""}">${h.status}</span></div><h3>${h.name}</h3><p class="plan">${h.plan}</p><div class="amount price"><small>约 ¥</small>${(Math.round(estimate(h).total / 100) * 100).toLocaleString("zh-CN")}</div><p class="caption">含新增 ${estimate(h).extraUnits} 间 × 2 晚及补餐<br>30 人原套餐 ¥${h.price} · ${h.priceLabel}</p><div class="cardend"><button class="link" data-detail="${h.id}">套餐与菜单 ↗</button><label class="check"><input type="checkbox" aria-label="对比${h.name}" data-choose="${h.id}" ${selected.has(h.id) ? "checked" : ""}>对比</label></div></article>`).join("")}</div>
+ <p class="fine">进入「并排对比」可切换月份、查看 15 万及 18 万预算的结余、核对单价依据。</p>`;
   }
   const infoRows = [
     ["档期与限制", "dates"],
@@ -93,25 +117,9 @@
     const h = byId(id);
     if (!h) return;
     $("#detail-body").innerHTML =
-      `<button class="closer" data-close aria-label="关闭详情">关闭 ×</button><div class="meta">${h.bay} · ${h.status}</div><h2 class="detail-title" id="detail-title">${h.full}</h2><p>${h.plan}</p><div class="price"><small>¥</small>${h.price}</div><p class="fine">${h.priceLabel}</p><dl class="details-grid">${infoRows.map(([label, key]) => `<div><dt>${label}</dt><dd>${h[key]}</dd></div>`).join("")}</dl><div class="detail-actions"><a href="${h.url}" target="_blank" rel="noreferrer">酒店官方场地页 ↗</a><button class="primary" data-new="${id}">记录这家酒店</button></div>`;
+      `<button class="closer" data-close aria-label="关闭详情">关闭 ×</button><div class="meta">${h.bay} · ${h.status}</div><h2 class="detail-title" id="detail-title">${h.full}</h2><p>${h.plan} · 30 人原套餐</p><div class="price"><small>¥</small>${h.price}</div><p class="fine">${h.priceLabel}</p>${breakdown(h)}<h3>套餐与菜单</h3><dl class="details-grid">${infoRows.map(([label, key]) => `<div><dt>${label}</dt><dd>${h[key]}</dd></div>`).join("")}</dl><div class="detail-actions"><a href="${h.url}" target="_blank" rel="noreferrer">酒店官方场地页 ↗</a><button class="primary" data-new="${id}">记录这家酒店</button></div>`;
     dialog.showModal();
     dialog.scrollTop = 0;
-  }
-  function partial(h) {
-    if (!h[month]) return "目标月份待报价";
-    const base = h[month],
-      diff = people - 30;
-    if (!diff) return money(base) + " · 套餐基准";
-    if (!h.extra) return "超过 30 人整体另议";
-    return (
-      money(base + diff * h.extra) +
-      " · 套餐＋增订晚宴\n" +
-      money(base) +
-      "＋" +
-      diff +
-      " × " +
-      money(h.extra)
-    );
   }
   function latestRecord(notes, id) {
     return notes
@@ -130,29 +138,53 @@
       return null;
     }
   }
-  function budgetBalance(h, budget) {
-    if (!budget) return "填入预算后显示";
-    if (!h[month] || (people > 30 && !h.extra)) return "目标方案待报价";
-    const available = budget - h[month] - (people - 30) * (h.extra || 0);
-    return (
-      (available < 0 ? "已超 " : "余 ") +
-      money(Math.abs(available)) +
-      "，还需支付未报价房餐及场外执行"
-    );
+  const reserveKey = "sanya-wedding.other-reserve.v1";
+  function reserve() {
+    try {
+      const val = localStorage.getItem(reserveKey);
+      return val !== null && Number.isFinite(Number(val)) && Number(val) >= 0
+        ? Number(val)
+        : 30000;
+    } catch {
+      return 30000;
+    }
+  }
+  function budgets(h) {
+    const total = estimate(h).total;
+    const cell = (cap) =>
+      `<td><strong>${balance(cap - total - reserve())}</strong><small>扣酒店后${balance(cap - total)}</small></td>`;
+    return `<tr><th scope="row"><button class="link" data-detail="${h.id}">${h.name} ↗</button><small>${basis(h)}</small></th><td><b>${formatEstimate(total)}</b><small>另加 ${estimate(h).extraUnits} 间 × 2 晚</small></td>${cell(150000)}${cell(180000)}${getBudget() ? cell(getBudget()) : ""}</tr>`;
+  }
+  function totalsTable(cols) {
+    return `<div class="scroll" tabindex="0" role="region" aria-label="酒店预算总览"><table class="cost-summary"><thead><tr><th>酒店</th><th>酒店房餐估算</th><th>15 万 · 布置摄影</th><th>18 万 · 布置摄影</th>${getBudget() ? `<th>${money(getBudget())} · 布置摄影</th>` : ""}</tr></thead><tbody>${cols.map(budgets).join("")}</tbody></table></div>`;
+  }
+  function assumptions() {
+    return `<details class="panel estimate-assumptions"><summary>分房、用餐和估值依据</summary>
+    <p>婚房留给新人，其余两人一间，单数向上取整。多卧婚房其余卧室留空，瑞吉另外两套一居别墅安排宾客。按成人计费。若有人单住，每多一间要加两晚房费。</p>
+    <p>按抵达日晚餐、婚礼日午餐与婚宴三顿正餐，加两次早餐。行程假设抵达前午餐、离店后午餐自行安排。增订客房单价含税及双早。套餐原房早餐未写清时，常规每份预留 120 元；瑞吉 6 人一次早午餐抵早餐。</p>
+    <p>节省／常规／偏高三档中，抵达便餐每位 120／180／250 元，午餐每位 180／250／350 元；跨期借用的样价加 0%／5%／15%。周末、税费差额等酒店预留每场 0／3,000／8,000 元。默认取适用的非节假日，折扣失效、雨备场租或瑞吉整体换包可能另增费用。</p>
+    <p>加房以以往散客促销为参照，婚礼团房价为规划假设。2026 年 11 月房券汇总列美高梅两晚 2,299 元、希尔顿三晚 3,299 元、瑞吉两晚 3,998 元、威斯汀两晚 2,599 元、丽思两晚 2,988 元。香格里拉官网另有 2026 年限期连住优惠。团房、房型、早饭和使用日期需要另核。<a href="https://www.xinfinite.net/t/topic/23430" target="_blank" rel="noreferrer">散客房券参照 ↗</a> · <a href="https://www.shangri-la.com/cn/sanya/shangrilasanya/offer-detail/rooms-suites/book-2-premium-nights-save-up-to-20%25/" target="_blank" rel="noreferrer">香格里拉连住条款 ↗</a></p>
+    <p>美高梅 588 元／位与丽思 1,288 元／位取自套餐条款。其余晚宴单价取规划值，威斯汀常规档参考附件标题 698 元。酒店详情逐项列出所选单价。切换三档可查看涨价对结余的影响，实际价格以书面报价为准。</p></details>`;
   }
   function comparison() {
     const cols = hotels.filter((h) => selected.has(h.id)),
       notes = readableNotes();
     const rows = [
       [
-        "当月基准",
-        (h) =>
-          h[month]
-            ? money(h[month]) + "／30 人\n" + h.limit
-            : "需重报 2027 年底",
+        "套餐底价",
+        (h) => {
+          const line = estimate(h).notes[0];
+          return money(line.amount) + " · " + line.basis + "\n" + line.detail;
+        },
       ],
-      ["人数测算", partial],
-      ["整场预算余额", (h) => budgetBalance(h, getBudget())],
+      [
+        "房餐拆分",
+        (h) =>
+          estimate(h)
+            .notes.slice(1)
+            .map((n) => n.label + "　" + money(n.amount) + " · " + n.basis)
+            .join("\n"),
+      ],
       ["日期限制", (h) => h.dates],
       ["草坪与私密性", (h) => h.lawn],
       ["房型与晚数", (h) => h.rooms],
@@ -174,9 +206,13 @@
     root.innerHTML =
       section(
         "并排对比",
-        "选择酒店，按同一月份和计费人数对照。表格可横向滑动。",
+        "按相同人数、房晚和餐次核算。点酒店名可核对每个单价和估算依据。",
       ) +
-      `<div class="panel"><div class="choices">${hotels.map(choose).join("")}</div><div class="controls"><label class="field">婚礼月份<select id="month"><option value="nov" ${month === "nov" ? "selected" : ""}>2027 年 11 月</option><option value="dec" ${month === "dec" ? "selected" : ""}>2027 年 12 月</option></select></label><label class="field">计费人数（含新人）<select id="people">${[30, 35, 40, 42].map((n) => `<option value="${n}" ${people === n ? "selected" : ""}>${n} 位</option>`).join("")}</select></label><label class="field">整场预算（元，仅本机）<input id="budget" inputmode="numeric" type="number" min="1" max="99999999" placeholder="可留空" value="${getBudget() || ""}"></label></div><p class="fine">人数测算仅合计已有条款的套餐和增订晚宴。额外客房、其他餐次、周末补差与执行费用仍要询价。42 位可模拟 40 位宾客加两位新人。</p></div>` +
+      `<div class="panel"><div class="choices">${hotels.map(choose).join("")}</div><div class="controls"><label class="field">婚礼月份<select id="month"><option value="nov" ${month === "nov" ? "selected" : ""}>2027 年 11 月</option><option value="dec" ${month === "dec" ? "selected" : ""}>2027 年 12 月</option></select></label><label class="field">计费人数（含新人）<select id="people">${[30, 35, 40, 42].map((n) => `<option value="${n}" ${people === n ? "selected" : ""}>${n} 位</option>`).join("")}</select></label><label class="field">估算情形<select id="tier">${scenarioNames.map((s, i) => `<option value="${i}" ${i === tier ? "selected" : ""}>${s}</option>`).join("")}</select></label><label class="field">威斯汀套餐<select id="westin-plan"><option value="melody" ${westinPlan === "melody" ? "selected" : ""}>旋律 · 汀海草坪</option><option value="music" ${westinPlan === "music" ? "selected" : ""}>乐章 · 微风草坪</option></select></label><label class="field">其他婚礼开支预留（元）<input id="reserve" type="number" min="0" max="99999999" value="${reserve()}"></label><label class="field">自定义总预算（元，仅本机）<input id="budget" type="number" min="1" max="99999999" placeholder="可留空" value="${getBudget() || ""}"></label></div></div>` +
+      (cols.length
+        ? `<h3>布置和摄影还能用多少</h3><p class="fine">金额约取整至百元。粗体为整场预算减酒店估算、再减其他婚礼开支预留。默认预留 3 万元，按妆造主持服饰 1 万、交通杂项 5 千、应急 1.5 万计，可在上方修改。布置摄影合计含策划搭建、摄影摄像。宾客机票自行承担。</p><div id="totals">${totalsTable(cols)}</div>`
+        : "") +
+      assumptions() +
       (cols.length
         ? `<div class="scroll" tabindex="0" role="region" aria-label="酒店对比表"><table class="matrix"><thead><tr><th scope="col">对比项目</th>${cols.map((h) => `<th scope="col">${h.name}</th>`).join("")}</tr></thead><tbody>${rows.map(([label, fn], i) => `<tr><th scope="row">${label}</th>${cols.map((h) => `<td class="${i === 1 ? "subtotal" : ""}">${escape(fn(h))}</td>`).join("")}</tr>`).join("")}<tr><th scope="row">看场记录</th>${cols.map((h) => `<td><button data-new="${h.id}">记录${h.name}</button></td>`).join("")}</tr></tbody></table></div>`
         : `<p class="empty">勾选上方的酒店，即可在这里对照。</p>`);
@@ -217,9 +253,9 @@
  <label class="field">记录日期<input name="date" type="date" required value="${escape(entry.date || localDate())}"></label>
  <label class="field">进度<select name="status">${statuses.map((v) => `<option ${v === entry.status ? "selected" : ""}>${v}</option>`).join("")}</select></label>
  <label class="field">报价对应的婚期<input type="date" name="target" value="${escape(entry.target)}"></label>
- <label class="field">计费人数（含新人）<input type="number" name="guests" min="1" max="9999" value="${escape(entry.guests)}"></label>
+ <label class="field">计费人数（含新人）<input type="number" name="guests" min="1" max="9999" value="${escape(editing ? entry.guests : people)}"></label>
  <label class="field">酒店书面总报价（元）<input type="number" name="quote" min="0" max="99999999" step="0.01" placeholder="待报价可留空" value="${escape(entry.quote)}"></label>
- <label class="field wide">报价范围、房型与晚数<input name="scope" maxlength="1200" placeholder="例如 15 间两晚，含税、午餐和晚宴，周末另加" value="${escape(entry.scope)}"></label>
+ <label class="field wide">报价范围、房型与晚数<input name="scope" maxlength="1200" placeholder="例如全员两晚，婚房独住，含早及两天聚餐" value="${escape(entry.scope)}"></label>
  ${Object.entries(labels)
    .map(
      ([k, l]) =>
@@ -251,7 +287,7 @@
     [
       "2026 年 12 月",
       "出发前先收同口径报价",
-      "选两个 11 月或 12 月日期，要求酒店分别列 30／35／40 位宾客加新人后的房、餐、草坪和周末补差。预约销售、草坪、雨备厅与试餐。",
+      "选两个 11 月或 12 月日期，按含新人共 40 人、全员两晚索取分项报价，列明加房、全部餐次、草坪和周末补差。预约销售、草坪、雨备厅与试餐。",
     ],
     [
       "元旦看场 · 亚龙湾",
@@ -432,29 +468,29 @@
       else selected.delete(el.dataset.choose);
       if (getRoute() === "compare") comparison();
       else $("#sel-count").textContent = selected.size;
-    } else if (el.id === "budget") {
-      const value = el.value;
+    } else if (el.id === "reserve" || el.id === "budget") {
       if (!el.checkValidity()) {
         el.reportValidity();
         return;
       }
       try {
-        if (value) localStorage.setItem(budgetKey, value);
-        else localStorage.removeItem(budgetKey);
-        const row = document.querySelectorAll(".matrix tbody tr")[2];
-        if (row)
-          row
-            .querySelectorAll("td")
-            .forEach(
-              (td, i) =>
-                (td.textContent = budgetBalance(
-                  hotels.filter((h) => selected.has(h.id))[i],
-                  getBudget(),
-                )),
-            );
+        const key = el.id === "reserve" ? reserveKey : budgetKey;
+        if (el.value !== "") localStorage.setItem(key, el.value);
+        else localStorage.removeItem(key);
+        if (el.id === "reserve") el.value = reserve();
+        if ($("#totals"))
+          $("#totals").innerHTML = totalsTable(
+            hotels.filter((h) => selected.has(h.id)),
+          );
       } catch {
         notice("未能保存预算，请检查浏览器存储。");
       }
+    } else if (el.id === "tier") {
+      tier = Number(el.value);
+      comparison();
+    } else if (el.id === "westin-plan") {
+      westinPlan = el.value;
+      comparison();
     } else if (el.id === "month") {
       month = el.value;
       comparison();
@@ -505,7 +541,11 @@
   });
   window.addEventListener("hashchange", render);
   window.addEventListener("storage", (e) => {
-    if (e.key === storeKey && getRoute() === "compare") comparison();
+    if (
+      [storeKey, reserveKey, budgetKey].includes(e.key) &&
+      getRoute() === "compare"
+    )
+      comparison();
   });
   render();
 })();
