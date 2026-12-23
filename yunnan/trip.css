@@ -46,7 +46,7 @@ nav{gap:27px;font-size:14px;font-weight:550}
 .maptop span{color:var(--sub);font-size:13px}
 .outline{border:1px solid #cddbd4;color:var(--deep);padding:5px 10px;border-radius:8px;font-weight:600;font-size:12px;margin-left:auto}
 #map{height:clamp(343px,47vh,505px);background:#e9eee6;isolation:isolate;font-family:inherit}
-.leaflet-tile-pane{filter:saturate(.6) contrast(.94) brightness(1.03)}
+.region-map{position:absolute;top:0;left:0;pointer-events:none}
 .leaflet-control-attribution{font-size:10px!important}
 .leaflet-bar{border:none!important;box-shadow:0 2px 9px #18352c29!important}
 .leaflet-bar a{color:var(--ink)!important}

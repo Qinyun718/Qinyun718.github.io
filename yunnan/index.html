@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f8f6ef">
 <title>云南慢拍 · 抚仙湖与昆明四日地图</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="trip.css">
+<link rel="stylesheet" href="trip.css?v=2">
 </head>
 <body>
 <header><div class="wrap nav"><a class="logo" href="#day1"><svg width="29" height="26" viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h5l2-4h10l2 4h5q2 0 2 2v15q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z"/><circle cx="16" cy="15" r="6.6"/><path d="M24 10h3"/></svg>云南慢拍</a><nav><a href="#route">每日地图</a><a href="#atlas">全部机位</a><a href="#notes">原帖</a></nav></div></header>
@@ -37,12 +37,12 @@
 <div id="filters" class="filters"></div><div id="grid"></div>
 </section>
 <section id="notes">
-<small>FIELD NOTES &nbsp; / &nbsp; 图源与说明</small><h2>五篇小红书原帖</h2><div id="links"></div>
+<small>FIELD NOTES &nbsp; / &nbsp; 图源与说明</small><h2>四篇小红书原帖</h2><div id="links"></div>
 <details open><summary>行程依据与地图精度</summary>
 <p>1 月 1、2 日住抚仙湖，3 日同行伙伴先返程，4 日留昆组再飞。前两晚以<a href="https://hotels.ctrip.com/hotels/129921106.html" target="_blank" rel="noopener">宝麗湾</a>为参考，昆明市区用翠湖代估。送机按 3 日约 19:00 做缓冲，非机票记录。时间均为北京时间。</p>
-<p>地图用景区或周边参照点定位。路线沿道路绘制，车程在 OSRM 估算上留出假日余量，未计找车位、购票和排队。树木、楼梯与园内站位请对照照片步行寻找。高德按名称查找，行车以实时导航为准。</p>
+<p>底图随页面加载，展示昆明与抚仙湖一带的主要道路。地图用景区或周边参照点定位。路线沿道路绘制，车程在 OSRM 估算上留出假日余量，未计找车位、购票和排队。树木、楼梯与园内站位请对照照片步行寻找。高德按名称查找，行车以实时导航为准。</p>
 <p>冬樱花量、天气、门票和拍摄收费以当日为准。小图来自上方公开笔记的分享预览，图号按原相册顺序。原帖可能要求在小红书内打开。另标携程的图片为景点实景，季节仅供参考。地图橘线为选中路段，深绿线为其余路段。</p>
-<div class="sources"><a href="https://www.kunming.cn/news/c/2025-12-26/14005593.shtml">昆明赏花路线</a><a href="https://www.sohu.com/a/846764141_417747">公园与楼梯走法</a><a href="https://whatsonthisdate.com/app/sun/kunming/january-2027">元旦日落约 18:30</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 贡献者 · ODbL</a><a href="https://project-osrm.org/">OSRM 路网</a></div>
+<div class="sources"><a href="https://www.kunming.cn/news/c/2025-12-26/14005593.shtml">昆明赏花路线</a><a href="https://www.sohu.com/a/846764141_417747">公园与楼梯走法</a><a href="https://whatsonthisdate.com/app/sun/kunming/january-2027">元旦日落约 18:30</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 贡献者 · ODbL</a><a href="https://download.openstreetmap.fr/extracts/asia/china/">OSM France · 云南数据</a><a href="region.js" download>底图数据 · ODbL</a><a href="https://project-osrm.org/">OSRM 路网</a></div>
 </details>
 </section>
 <footer>云南慢拍 &nbsp; / &nbsp; 元旦自驾手记 <a href="#route">回到地图 ↑</a></footer>
@@ -50,6 +50,6 @@
 <dialog id="detail"><div class="dhead"><strong>机位手记</strong><button class="close" aria-label="关闭机位详情">×</button></div><div id="detailBody"></div></dialog>
 <dialog id="viewer"><button class="close" aria-label="关闭图片">×</button><div id="pic"></div><div id="control"><button id="prevPhoto" aria-label="上一张">‹</button><div id="caption"></div><button id="nextPhoto" aria-label="下一张">›</button></div></dialog>
 <div role="status" id="toast"></div>
-<script src="vendor/leaflet.js"></script><script src="roads.js"></script><script src="guide.js"></script><script src="days.js"></script><script src="trip.js"></script>
+<script src="vendor/leaflet.js"></script><script src="roads.js?v=2"></script><script src="guide.js?v=2"></script><script src="days.js"></script><script src="basemap.js?v=2"></script><script src="trip.js?v=2"></script>
 </body>
 </html>

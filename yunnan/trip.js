@@ -6,57 +6,89 @@ const pin='<svg width="15" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 const car='<svg width="17" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 17h18v-6l-3-7H6l-3 7v6Zm0-6h18M6 14h2m8 0h2M5 17v3m14-3v3"/></svg>';
 const arrow='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m21 3-8 18-2-8-8-2Z"/></svg>';
 const orig=i=>'https://www.xiaohongshu.com/explore/'+refs[i][2];
-const near=id=>['lu','yue','s','hong','mu','base','ying','fuwan'].includes(id)?'澄江市':id==='mile'?'弥勒市':'昆明市';
+const near=id=>['lu','yue','s','hong','mu','base','ying','fuwan'].includes(id)?'澄江市':'昆明市';
 const nav=id=>'https://uri.amap.com/search?keyword='+encodeURIComponent(id==='yi'?'沐春园':id==='s'?'益湖嘉里农家乐':places[id].nav)+'&city='+encodeURIComponent(near(id))+'&view=map&src=yunnan-photo&callnative=1';
 const segment=(a,b)=>'https://uri.amap.com/navigation?from='+gcj[a].join(',')+','+encodeURIComponent(places[a].short)+'&to='+gcj[b].join(',')+','+encodeURIComponent(places[b].short)+'&mode=car&policy=0&coordinate=gaode&src=yunnan-photo&callnative=1';
 const src=(p,n)=>'ref/'+p.ref+'-'+n+'.jpg';
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.src.includes('c-ctrip.com'))e.target.hidden=true},true);
 const tags=[
- ['全部',['lu','hong','s','mu','fuwan','yi','yang','school','chun','news','shuang','central','mile','lao','yue','ying','hai','cui']],
+ ['全部',['lu','hong','s','mu','fuwan','yi','yang','school','chun','news','shuang','central','lao','yue','ying','hai','cui']],
  ['抚仙湖',['lu','hong','fuwan','s','mu','yue','ying']],
- ['昆明',['yi','yang','chun','central','shuang','school','news','cui','hai','lao']],
- ['弥勒备选',['mile']]
+ ['昆明',['yi','yang','chun','central','shuang','school','news','cui','hai','lao']]
 ];
 const addOns=[[['fuwan','yue','lao'],['lu','yue']],[['yue','ying','fuwan'],['s','mu']],[['chun','central','shuang','hai'],['yi','yang']],[['news','yang','hai'],['cui','hai']]];
 let day=0,plans=[0,0,0,0],active=0,album,frame,markers=[],routes=[],pins=[],dd=0;
 const plan=()=>days[day].plans[plans[day]];
 const displayDay=()=>days[day].date.replace('01.0','1 月 ')+' 日';
-const map=L.map('map',{attributionControl:false,zoomControl:false,scrollWheelZoom:false,zoomSnap:0.25,minZoom:7,maxZoom:18,zoomAnimation:false,fadeAnimation:false,preferCanvas:true});
+const map=L.map('map',{attributionControl:false,zoomControl:false,scrollWheelZoom:false,zoomSnap:0.25,minZoom:8.5,maxZoom:16,maxBounds:[[23.91,101.64],[25.83,104.03]],maxBoundsViscosity:1,zoomAnimation:false,fadeAnimation:false,preferCanvas:true});
 L.control.zoom({position:'topleft',zoomInTitle:'放大',zoomOutTitle:'缩小'}).addTo(map);
 L.control.attribution({prefix:false}).addAttribution('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · OSRM').addTo(map);
 L.control.scale({imperial:false,maxWidth:85}).addTo(map);
-const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,detectRetina:false,updateWhenIdle:true,keepBuffer:1});
-let tileTimer;
-function checkTiles(){clearTimeout(tileTimer);tileTimer=setTimeout(()=>{$('#tileNotice').hidden=!!$('#map .leaflet-tile-loaded')},4200)}
-tiles.on('loading',checkTiles);tiles.on('tileload',()=>$('#tileNotice').hidden=true);tiles.addTo(map);
+let drawRegion;
+if(typeof regionalMap==='function'){
+ drawRegion=regionalMap(map, overviewData,()=>routes);
+ const details=document.createElement('script');
+ details.src='region.js?v=2';
+ details.onload=()=>drawRegion.update(regionData);
+ details.onerror=()=>{$('#tileNotice').hidden=false;$('#tileNotice').textContent='当前显示主要道路和湖岸线，查看小路请点高德路线。'};
+ document.head.appendChild(details);
+} else {
+ $('#tileNotice').hidden=false;
+}
 const group=L.layerGroup().addTo(map);
 function fit(){
  if(!routes.length)return;
  const all=routes.flatMap(p=>p.getLatLngs()).concat(pins.map(id=>geo[id]));
- map.invalidateSize({animate:false});map.fitBounds(L.latLngBounds(all),{padding:[map.getSize().x<420?36:57,46],maxZoom:14,animate:false});
+ map.invalidateSize({animate:false});
+ const viewport=map.getSize();
+ const min=Math.max(8.5,Math.ceil(4*Math.log2(Math.max(viewport.x/2.35,viewport.y/2.06)*360/256))/4);
+ map.setMinZoom(min);
+ map.fitBounds(L.latLngBounds(all),{padding:[viewport.x<420?32:55,viewport.y<365?33:46],maxZoom:14,animate:false});
  labels();
 }
 function labels(){
- let used=[],box=map.getSize();
- markers.forEach((m,i)=>{
-  const pt=map.latLngToContainerPoint(m.getLatLng());
-  const label=m.getElement()?.querySelector('.maplabel');
-  if(!label)return;
-  const w=label.offsetWidth+5,h=25;
-  const candidates=[['',pt.x+19,pt.y-14],['left',pt.x-w-19,pt.y-14],['down',pt.x-w/2,pt.y+19],['up',pt.x-w/2,pt.y-42]];
-  const choices=candidates.map(([cl,x,y])=>{
-   let cost=(x<2||x+w>box.x-1||y<1||y+h>box.y-5||x<42&&y<80)?5:0;
-   for(let r of used) if(x+w>r.x&&r.x+r.w>x&&y+h>r.y&&r.y+h>y)cost+=7;
-   for(let m2 of markers){const other=map.latLngToContainerPoint(m2.getLatLng());if(m2!==m&&x<other.x+18&&x+w>other.x-18&&y<other.y+18&&y+h>other.y-18)cost+=6}
-   return {cl,x,y,w,h,cost};
-  });
-  const sel=choices.sort((a,b)=>a.cost-b.cost)[0];
-  label.className='maplabel '+sel.cl;
-  label.style.visibility=sel.cost>=5&&!m.getElement().querySelector('.sel')?'hidden':'visible';
-  if(label.style.visibility==='visible')used.push(sel);
+ const box=map.getSize();
+ const used=[{x:0,y:0,w:47,h:85},{x:0,y:box.y-25,w:94,h:25},{x:box.x-152,y:box.y-19,w:152,h:19}];
+ // Separate closely spaced badges without changing the stop coordinates or road.
+ const points=markers.map(m=>map.latLngToContainerPoint(m.getLatLng()));
+ const layout=points.map(p=>p.clone());
+ for(let pass=0;pass<8;pass++){
+   for(let i=0;i<layout.length;i++)for(let j=i+1;j<layout.length;j++){
+     const a=layout[i],b=layout[j],d=a.distanceTo(b);
+     if(d>=36||d===0)continue;
+     const delta=a.subtract(b).multiplyBy((36-d)/d/2);
+     layout[i]=a.add(delta);layout[j]=b.subtract(delta);
+   }
+ }
+ layout.forEach((pt,i)=>{
+   const marker=markers[i].getElement();
+   if(!marker)return;
+   const offset=pt.subtract(points[i]).round();
+   marker.style.left=offset.x+'px';marker.style.top=offset.y+'px';
+   used.push({x:pt.x-17,y:pt.y-17,w:34,h:34});
  });
+ const focus=pins.indexOf(plan().list[active]?.[0]);
+ const order=markers.map((m,i)=>i).sort((a,b)=>Number(b===focus)-Number(a===focus));
+ for(const i of order){
+   const pt=layout[i],label=markers[i].getElement()?.querySelector('.maplabel');
+   if(!label)continue;
+   const w=label.offsetWidth+4,h=label.offsetHeight+2;
+   const center=Math.min(Math.max(2,pt.x-w/2),box.x-w-2);
+   const candidates=[['',pt.x+19,pt.y-14],['left',pt.x-w-19,pt.y-14],['down',center,pt.y+19],['up',center,pt.y-h-17]];
+   let found=false;
+   for(const [cl,x,y] of candidates){
+     if(x<1||x+w>box.x-1||y<1||y+h>box.y-2)continue;
+     if(used.some(r=>x+w>r.x&&r.x+r.w>x&&y+h>r.y&&r.y+r.h>y))continue;
+     used.push({x,y,w,h});
+     label.className='maplabel '+cl;
+     label.style.translate=(x-(cl==='up'||cl==='down'?pt.x-w/2:x))+'px 0';
+     found=true;break;
+   }
+   label.style.visibility=found?'visible':'hidden';
+ }
+ drawRegion?.(used);
 }
-map.on('zoomend moveend',labels);
+map.on('zoomend moveend resize',labels);
 function selectStop(i,move=false){
  active=i;
  const id=plan().list[i][0];
@@ -134,7 +166,7 @@ function render(){
 function openPlace(id){
  let p=places[id];const item=(t,v)=>'<div class="info"><b>'+t+'</b><p>'+v+'</p></div>';
  const when=days.flatMap((d,i)=>d.plans.flatMap((v,j)=>v.list.some(k=>k[0]===id)?[button('data-jump="'+i+','+j+','+id+'"',d.date+' · '+v.name+' ↗','soft')]:[]));
- $('#detailBody').innerHTML='<small>'+p.region+'</small><h2>'+p.short+'</h2>'+item('导航到哪里',p.nav)+actions(p,false)+item('建议光线与时间',p.light)+gallery(p,true)+item('到达后怎么走',p.walk)+item('取景方法',p.shot)+item('现场提醒',p.tip)+(when.length?'<b>查看这站的路线</b><div class="actions">'+when.join('')+'</div>':item('备选安排',id==='mile'?'独立一天更从容。宝麗湾出发约 2–2.5 小时，太平湖去机场约 2.5–3 小时。':'与呈贡公园群顺路，替换春城公园即可。园区步行时间请按实际入口预留。'))+(id==='mile'?'<div class="actions">'+link(segment('base','mile'),'抚仙湖 → 弥勒 ↗','soft')+link(segment('mile','air'),'弥勒 → 长水机场 ↗','soft')+'</div>':'');
+ $('#detailBody').innerHTML='<small>'+p.region+'</small><h2>'+p.short+'</h2>'+item('导航到哪里',p.nav)+actions(p,false)+item('建议光线与时间',p.light)+gallery(p,true)+item('到达后怎么走',p.walk)+item('取景方法',p.shot)+item('现场提醒',p.tip)+(when.length?'<b>查看这站的路线</b><div class="actions">'+when.join('')+'</div>':item('备选安排','与呈贡公园群顺路，替换春城公园即可。园区步行时间请按实际入口预留。'));
  $('#detail').showModal();$('#detail').scrollTop=0;
 }
 function photo(shift=0){
@@ -181,6 +213,6 @@ document.addEventListener('click',async e=>{
  if(d.copy){const v=places[d.copy];try{await navigator.clipboard.writeText(near(v.id)+' '+v.nav);b.textContent='已复制';setTimeout(()=>b.textContent='复制地名',1800)}catch{window.prompt('请复制导航地名',near(v.id)+' '+v.nav)}}
 });
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
-$('#links').innerHTML=refs.slice(1).map(([a,t],i)=>link(orig(i+1),'<small>0'+(i+1)+'</small><b>'+a+'</b>'+t+'<span>↗</span>','linkrow')).join('');
+$('#links').innerHTML=refs.flatMap((r,id)=>r?[id]:[]).map((id,i)=>link(orig(id),'<small>0'+(i+1)+'</small><b>'+refs[id][0]+'</b>'+refs[id][1]+'<span>↗</span>','linkrow')).join('');
 atlas(0);deep();
 let lastWidth=innerWidth;window.addEventListener('resize',()=>{if(innerWidth!==lastWidth){lastWidth=innerWidth;requestAnimationFrame(fit)}});

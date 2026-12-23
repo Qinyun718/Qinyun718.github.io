@@ -1,12 +1,12 @@
 // Filenames are note number – original slide number. Stations with shared images are kept separate.
 const refs = [null,
- ['得二摄影','弥勒旅拍/太平湖的这几棵树，拍出人生照片','686276b6000000001203fe37'],
+ null,
  ['出门看天气','抚仙湖冬樱花拍照攻略，3个免费机位收好','6b27b0f8000000002a006582'],
  ['嘉尔的球','没人分享过的抚仙湖禄充景区的宝藏小众机位','6aa7ccdc0000000026019ba5'],
  ['夏洛特.📸','抚仙湖的复古拱门！把南法的松弛感焊死','6a2459f7000000001c027905'],
  ['钟气十足','7个昆明冬樱花拍照地合集！原图直出！','69566951000000001e015cc5']
 ];
-const sources={"lao":"https://you.ctrip.com/sight/kunming29/5072676.html","yue":"https://you.ctrip.com/sight/chengjiang2171/1416854.html","lu":"https://you.ctrip.com/sight/chengjiang2171/17495.html","hong":"https://you.ctrip.com/sight/chengjiang2171/134041741.html","fuwan":"https://you.ctrip.com/sight/chengjiang2171/136616401.html","cui":"https://you.ctrip.com/sight/kunming29/12098.html","hai":"https://you.ctrip.com/sight/kunming29/112647020.html","mile":"https://you.ctrip.com/sight/mile1342/5655365.html","ying":"https://you.ctrip.com/sight/chengjiang2171/1827418.html","base":"https://hotels.ctrip.com/hotels/129921106.html","s":"https://m.ctrip.com/html5/hotel/hoteldetail/79757899.html","mu":"https://tw.trip.com/restaurant/china/chengjiang/detail/restaurant-130693263/","yi":"https://www.kunming.cn/news/c/2025-12-26/14005593.shtml","school":"https://www.sohu.com/a/846764141_417747","chun":"https://www.sohu.com/a/846764141_417747","shuang":"https://www.sohu.com/a/846764141_417747","news":"https://ditu.amap.com/place/B0367005CC","yang":"https://ditu.amap.com/place/BX10029785","air":"https://ditu.amap.com/place/B0FFG4W4QA"};
+const sources={"lao":"https://you.ctrip.com/sight/kunming29/5072676.html","yue":"https://you.ctrip.com/sight/chengjiang2171/1416854.html","lu":"https://you.ctrip.com/sight/chengjiang2171/17495.html","hong":"https://you.ctrip.com/sight/chengjiang2171/134041741.html","fuwan":"https://you.ctrip.com/sight/chengjiang2171/136616401.html","cui":"https://you.ctrip.com/sight/kunming29/12098.html","hai":"https://you.ctrip.com/sight/kunming29/112647020.html","ying":"https://you.ctrip.com/sight/chengjiang2171/1827418.html","base":"https://hotels.ctrip.com/hotels/129921106.html","s":"https://m.ctrip.com/html5/hotel/hoteldetail/79757899.html","mu":"https://tw.trip.com/restaurant/china/chengjiang/detail/restaurant-130693263/","yi":"https://www.kunming.cn/news/c/2025-12-26/14005593.shtml","school":"https://www.sohu.com/a/846764141_417747","chun":"https://www.sohu.com/a/846764141_417747","shuang":"https://www.sohu.com/a/846764141_417747","news":"https://ditu.amap.com/place/B0367005CC","yang":"https://ditu.amap.com/place/BX10029785","air":"https://ditu.amap.com/place/B0FFG4W4QA"};
 const blossoms=[[2,'湖边长椅与单树'],[3,'沙滩独树与远山'],[4,'红栏栈道的曲线'],[5,'花间的波光']];
 const places={};
 function place(id,short,nav,region,light,walk,shot,tip,ref=0,pics=[]){
@@ -31,6 +31,6 @@ place('shuang','双拥公园','昆明市双拥公园','昆明 · 呈贡','10:00�
 place('central','呈贡中央公园','昆明呈贡中央公园','昆明 · 呈贡','15:00–16:30','在春城公园与双拥公园之间，找中间的大草坪和草坪外围一圈樱花。具体从哪个门入园待核。','图 18。隔着草坪拍一排粉色树冠，人物站在花树前。','按这一段公园群安排，不必为三座公园分别找车位。',5,[[18,'草坪外围的冬樱']]);
 place('cui','翠湖公园','昆明翠湖公园南门','昆明 · 五华','10:30–12:00','从翠湖南路一侧入园，沿水边走到视野开阔的桥边，原路折返。','利用湖面倒影和飞掠的海鸥，沿湖走一小段就够。','昆明市区用这里作里程参照，具体接送点和住宿以订单为准。');
 place('hai','海洪湿地','海洪湿地公园','昆明 · 滇池北岸','14:00–16:30','环湖东路海洪湿地公园停车区，入园先拍水杉栈道，再向临湖步道找海鸥。','顺着树干之间的间隙拍倒影，靠近湖面用连拍拍海鸥。','元旦当地约 18:30 日落。如果当天送机，拍完午后光就离开。');
-place('mile','太平湖森林公园','弥勒太平湖森林公园停车场','红河 · 弥勒','09:30–11:30 或 15:30–17:00','导航到景区停车场。进园向工作人员出示图 1 和图 3，找草坡上的圆冠树、大草坪红椅旁的高树。','图 1–2 拍蓝天独树，3、6 拍草地与红椅，4、9、12 找仙人掌步道，7 拍观景相框。','从宝麗湾单程公路约 115 公里，建议另留一天。原图为六月花景，冬季景色、站点及票价均待核实。',1,[[1,'草坡独树'],[3,'草坪与高树'],[4,'仙人掌步道'],[5,'坡地花田'],[7,'方框观景台'],[14,'大眼睛树']]);
+
 
 const scenery={"lao": "https://dimg04.c-ctrip.com/images/0100512000lyspjqk4959_W_1080_0_Q80.jpg?proc=crop/m_c,w_2500,h_1666,x_0,y_0,A7E3&_fr=wc", "cui": "https://dimg04.c-ctrip.com/images/100a1f000001grncg2491_W_1080_0_Q80.jpg?proc=crop/m_c,w_3823,h_2549,x_1,y_0,89AC&_fr=wc", "yue": "https://dimg04.c-ctrip.com/images/100912000000snh4cFA6A_W_1080_0_Q80.jpg?proc=crop/m_c,w_4500,h_3000,x_0,y_0,0305&_fr=wc", "ying": "https://dimg04.c-ctrip.com/images/0105e12000ii279zcABF4_W_1080_0_Q80.jpg?proc=crop/m_c,w_2048,h_1365,x_0,y_0,7C54&_fr=wc", "hai": "https://dimg04.c-ctrip.com/images/0104r120009cu8415036B_W_1080_0_Q80.jpg?proc=crop/m_c,w_2500,h_1666,x_0,y_31,14F1&_fr=wc"};
