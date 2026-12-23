@@ -7,15 +7,10 @@ const car='<svg width="17" height="15" viewBox="0 0 24 24" fill="none" stroke="c
 const arrow='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m21 3-8 18-2-8-8-2Z"/></svg>';
 const orig=i=>'https://www.xiaohongshu.com/explore/'+refs[i][2];
 const near=id=>['lu','yue','s','hong','mu','base','ying','fuwan'].includes(id)?'澄江市':'昆明市';
-const nav=id=>'https://uri.amap.com/search?keyword='+encodeURIComponent(id==='yi'?'沐春园':id==='s'?'益湖嘉里农家乐':places[id].nav)+'&city='+encodeURIComponent(near(id))+'&view=map&src=yunnan-photo&callnative=1';
+const nav=id=>nearby(id==='yi'?'沐春园':id==='s'?'益湖嘉里农家乐':places[id].nav,near(id));
 const segment=(a,b)=>'https://uri.amap.com/navigation?from='+gcj[a].join(',')+','+encodeURIComponent(places[a].short)+'&to='+gcj[b].join(',')+','+encodeURIComponent(places[b].short)+'&mode=car&policy=0&coordinate=gaode&src=yunnan-photo&callnative=1';
 const src=(p,n)=>'ref/'+p.ref+'-'+n+'.jpg';
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.src.includes('c-ctrip.com'))e.target.hidden=true},true);
-const tags=[
- ['全部',['lu','hong','s','mu','fuwan','yi','yang','school','chun','news','shuang','central','lao','yue','ying','hai','cui']],
- ['抚仙湖',['lu','hong','fuwan','s','mu','yue','ying']],
- ['昆明',['yi','yang','chun','central','shuang','school','news','cui','hai','lao']]
-];
 const addOns=[[['fuwan','yue','lao'],['lu','yue']],[['yue','ying','fuwan'],['s','mu']],[['chun','central','shuang','hai'],['yi','yang']],[['news','yang','hai'],['cui','hai']]];
 let day=0,plans=[0,0,0,0],active=0,album,frame,markers=[],routes=[],pins=[],dd=0;
 const plan=()=>days[day].plans[plans[day]];
@@ -122,11 +117,15 @@ function plot(){
 function gallery(p,long=false){
  if(!p.pics.length)return scenery[p.id]?link(sources[p.id],'<img loading="lazy" alt="'+p.short+' · 携程景点图" src="'+scenery[p.id]+'"><span>携程 · '+p.short+'实景 ↗</span>','remote'):'';
  const shared=p.ref===2;
+ if(shared&&!long){
+   const first=plan().list.find(([id])=>places[id].ref===2);
+   if(first&&first[0]!==p.id)return button('data-group="hong"','与'+places[first[0]].short+'共用参考图 · 对比三处 ›','sharedLink');
+ }
  const images=p.pics.slice(0,long?9:4).map(([n,alt],i)=>button('data-photo="'+p.id+','+i+'" aria-label="放大图 '+n+' '+alt+'"','<img src="'+src(p,n)+'" alt="'+alt+'"><span>图 '+n+'</span>','photo')).join('');
- return (shared?'<div class="warn">三处冬樱共用参考图 · 具体图位待核实</div>':'')+'<div class="shots '+(p.pics.length===1?'single':'')+'">'+images+'</div><div class="imgtitle"><span>'+refs[p.ref][0]+' · '+(shared?'同篇参考':p.pics.length+' 张选图')+'</span>'+link(orig(p.ref),'小红书原帖 ↗')+'</div>';
+ return (shared?'<div class="warn">红沙滩、S 湾、抚海湾共用这组图，照片与地点尚未逐一核实。</div>':'')+'<div class="shots '+(p.pics.length===1?'single':'')+'">'+images+'</div><div class="imgtitle"><span>'+refs[p.ref][0]+' · '+(shared?'同篇参考':p.pics.length+' 张选图')+'</span>'+link(orig(p.ref),'小红书原帖 ↗')+'</div>'+(shared&&!long?button('data-group="hong"','比较红沙滩、S 湾和抚海湾 ›','sharedLink'):'');
 }
 function actions(p,more=true){
- return '<div class="actions">'+link(nav(p.id),arrow+' 高德找点','go')+button('data-copy="'+p.id+'"','复制地名','soft')+(more?button('data-detail="'+p.id+'"','机位详情 ›','more'):sources[p.id]?link(sources[p.id],p.ref?'定位依据 ↗':'地点与实景 ↗','more'):'')+'</div>';
+ return '<div class="actions">'+link(nav(p.id),arrow+' 高德找点','go')+button('data-copy="'+p.id+'"','复制地名','soft')+(more?button('data-detail="'+p.id+'"',p.id==='base'?'酒店详情 ›':p.id==='air'?'抵离详情 ›':'机位详情 ›','more'):sources[p.id]?link(sources[p.id],p.ref?'定位依据 ↗':'地点与实景 ↗','more'):'')+'</div>';
 }
 function showStep(v,i){
  const [id,t,drive,action,detail]=v,p=places[id];
@@ -158,16 +157,20 @@ function render(){
  $('#mapstops').innerHTML=p.list.map(([id],j)=>button('data-stop="'+j+'"',(j+1)+' '+(id==='cui'&&(day===2||j===0)?'市区参照':places[id].short))).join('<span>→</span>');
  $('#timeline').innerHTML=p.list.map(showStep).join('');
  $('#rest').textContent=p.rest;
+ $('#food').innerHTML=mealPlan();
  $('.timer').hidden=day<2;$('#flight').value=times[day];flight();
  $('#extra').innerHTML='可换机位 · 不累加　'+addOns[day][plans[day]].map(id=>button('data-detail="'+id+'"',places[id].short+' ↗')).join('');
  $('#next').textContent=day===3?'查看全部机位与备选 ↓':'下一天　'+days[day+1].date+' · '+days[day+1].name+' →';
  plot();
 }
-function openPlace(id){
+function openPlace(id,compare=false){
+ const scene=scenes.find(g=>g.ids.includes(id));
+ const back=compare&&scene?button('data-group="'+scene.cover+'"','‹ 返回'+scene.title+'对比','backGroup'):'';
+ $('#detail .dhead strong').textContent=id==='base'?'住宿信息':id==='air'?'抵离信息':'机位手记';
  let p=places[id];const item=(t,v)=>'<div class="info"><b>'+t+'</b><p>'+v+'</p></div>';
  const when=days.flatMap((d,i)=>d.plans.flatMap((v,j)=>v.list.some(k=>k[0]===id)?[button('data-jump="'+i+','+j+','+id+'"',d.date+' · '+v.name+' ↗','soft')]:[]));
- $('#detailBody').innerHTML='<small>'+p.region+'</small><h2>'+p.short+'</h2>'+item('导航到哪里',p.nav)+actions(p,false)+item('建议光线与时间',p.light)+gallery(p,true)+item('到达后怎么走',p.walk)+item('取景方法',p.shot)+item('现场提醒',p.tip)+(when.length?'<b>查看这站的路线</b><div class="actions">'+when.join('')+'</div>':item('备选安排','与呈贡公园群顺路，替换春城公园即可。园区步行时间请按实际入口预留。'));
- $('#detail').showModal();$('#detail').scrollTop=0;
+ $('#detailBody').innerHTML=back+'<small>'+p.region+'</small><h2>'+p.short+'</h2>'+item('导航到哪里',p.nav)+actions(p,false)+item('建议光线与时间',p.light)+gallery(p,true)+item('到达后怎么走',p.walk)+item('取景方法',p.shot)+item('现场提醒',p.tip)+(when.length?'<b>查看这站的路线</b><div class="actions">'+when.join('')+'</div>':item('备选安排','与呈贡公园群顺路，替换春城公园即可。园区步行时间请按实际入口预留。'));
+ revealDetail();
 }
 function photo(shift=0){
  const p=album;frame=(frame+shift+p.pics.length)%p.pics.length;
@@ -180,13 +183,64 @@ $('#prevPhoto').onclick=()=>photo(-1);$('#nextPhoto').onclick=()=>photo(1);
 $('#viewer').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')photo(e.key==='ArrowLeft'?-1:1)};
 let touchX;$('#pic').ontouchstart=e=>touchX=e.touches[0].clientX;$('#pic').ontouchend=e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>42)photo(dx>0?-1:1)};
 function atlas(i){
- $('#filters').innerHTML=tags.map(([t,ps],j)=>button('data-filter="'+j+'" aria-pressed="'+(j===i)+'"',t+' '+ps.length,j===i?'on':'')).join('');
- $('#grid').innerHTML=tags[i][1].map(id=>{
-  const p=places[id],n=p.pics[0]?.[0],shared=p.ref===2;
-  const art=scenery[id]?'<img loading="lazy" src="'+scenery[id]+'" alt="'+p.short+'">':shared?[2,4].map(v=>'<img loading="lazy" src="'+src(p,v)+'" alt="冬樱组图">').join(''):n?'<img loading="lazy" src="'+src(p,n)+'" alt="'+p.pics[0][1]+'">':'';
-  const badge=shared?'同篇组图 · 待配对':p.pics.length?'原帖图 '+n+(p.pics.length>1?' 等':''):'携程 · 景点实拍';
-  return button('data-detail="'+id+'"','<div class="cover '+(shared?'split':n?'':'plain')+'">'+art+'<em>'+badge+'</em></div><b>'+p.short+'</b><span>'+p.light+'</span>','tile')
+ const filters=['全部','抚仙湖','昆明'];
+ const matches=j=>scenes.filter(g=>!j||g.area===filters[j]);
+ $('#filters').innerHTML=filters.map((t,j)=>button('data-filter="'+j+'" aria-pressed="'+(j===i)+'"',t+' '+matches(j).length+' 组',j===i?'on':'')).join('');
+ $('#grid').innerHTML=matches(i).map(g=>{
+   const p=places[g.cover],single=g.ids.length===1;
+   const image=scenery[p.id]||src(p,p.pics[0][0]);
+   const attr=single?'data-detail="'+p.id+'"':'data-group="'+g.cover+'"';
+   const badge=g.area+' · '+(g.shared?'3 处共用图':single?'1 处':g.ids.length+' 处');
+   const line=single?p.light:'对比 '+g.ids.length+' 处';
+   return button(attr,'<div class="cover '+(scenery[p.id]?'plain':'')+'"><img loading="lazy" src="'+image+'" alt="'+(g.shared?'同篇冬樱示意，地点未逐图确认':p.short)+'"><em>'+badge+'</em></div>'+
+    '<b>'+g.title+'</b><span class="places">'+g.hint+'</span><span class="decision">'+g.caption+'</span><span class="tileLink">'+line+' <i aria-hidden="true">›</i></span>','tile');
  }).join('');
+ $('#windowNote').hidden=i===2;
+ $('#windowNote').innerHTML='<div><small>取景灵感 · 具体位置待核实</small><b>隔河附近的湖景窗座</b><p>从室内向外拍，窗框里留一棵树、草坪和蓝色湖面。作者只说在隔河附近，没给店名或坐标。冬天草色可能不同，暂不排进路线。</p></div>'+link(orig(6),'看 Sucy_ 原图 ↗','soft');
+}
+function compareGroup(cover){
+ const g=scenes.find(s=>s.cover===cover);
+ const rows=g.ids.map(id=>{
+   const p=places[id];
+   const thumb=g.shared?'':('<img src="'+(scenery[id]||src(p,p.pics[0][0]))+'" alt="'+p.short+'">');
+   const action=button('data-pick="'+id+'" aria-label="'+p.short+'导航与详情"','导航与详情 ›','compareLink');
+   return '<div class="choice">'+thumb+'<div><b>'+p.short+'</b><span>'+p.light+'</span><p>'+contrasts[id]+'</p></div>'+action+'</div>';
+ }).join('');
+ $('#detail .dhead strong').textContent='同类机位对比';
+ $('#detailBody').innerHTML='<small>'+g.area+' · '+g.ids.length+' 处选一</small><h2>'+g.title+'</h2><p class="compareHint">'+g.caption+'</p><div class="choices">'+rows+'</div>'+(g.shared?gallery(places[g.cover],true):'');
+ revealDetail();
+}
+function revealDetail(){
+ const modal=$('#detail');
+ if(!modal.open)modal.showModal();
+ else modal.querySelector('.close').focus({preventScroll:true});
+ modal.scrollTop=0;
+}
+function nearby(keyword,city='昆明市'){
+ return 'https://uri.amap.com/search?keyword='+encodeURIComponent(keyword)+'&city='+encodeURIComponent(city)+'&view=map&src=yunnan-photo&callnative=1';
+}
+function mealPlan(){
+ const alt=plans[day]===1;
+ const at=(keyword,name,city)=>link(nearby(keyword,city),name+' ↗');
+ const hotel=at('抚仙湖宝麗湾酒店 澄宴中餐厅','酒店内 · 澄宴中餐厅','澄江市');
+ let meals=[];
+ const lunch=(time,text)=>meals.push(['午餐',time,text]);
+ const dinner=(time,text)=>meals.push(['晚餐',time,text]);
+ if(day===0){
+   lunch('12:15–13:15','长水机场就餐，预留取车时间。');
+   dinner('18:30 后',hotel+'，先办入住再吃饭。');
+ }else if(day===1){
+   if(!alt)lunch('12:15–13:30',at('同尘院全湖景餐厅 小湾店','同尘院全湖景餐厅（小湾店）','澄江市')+'，小湾村 75 号。想吃铜锅洋芋饭可先问这家。');
+   else lunch('12:30–14:00',at('禄充风景区 铜锅洋芋饭','禄充周边找洋芋饭','澄江市')+'，饭后再去波息湾。');
+   dinner(alt?'18:00 后':'19:00 后',hotel+'，出发前先问收餐时间。');
+ }else if(day===2){
+   if(alt)lunch('11:55–13:00',at('海洪湿地公园 餐厅','海洪湿地周边')+'，饭后逛湿地。');
+   else lunch('12:15–13:35',at('呈贡 沐春园 餐厅','沐春园周边')+'，吃完直奔羊甫头。');
+   dinner('送机后','留昆组在住处附近吃，具体餐馆待定。');
+ }else lunch(alt?'11:20–12:40':'11:20–13:20',at('翠湖公园南门 餐厅','翠湖南门周边')+'，按航班时间缩短午休。');
+ const entry=meals.map(([label,time,t])=>'<div class="meal"><b>'+label+'</b><time>'+time+'</time><span>'+t+'</span></div>').join('');
+ return '<div class="mealBox"><div class="mealTitle"><b>顺路吃饭</b><span>用餐建议 · 以当天营业为准</span></div>'+entry+(day<2?
+  '<details><summary>洋芋饭备选 · 荷花小院土菜馆（南岸）</summary><p><b>荷花小院土菜馆</b> · 玉溪市江川区路居镇洪家营路口。可问洋芋饭、白斩鸡和炒黄鳝。离北岸酒店较远，特地去会绕路，仅在改走南岸时考虑。先核对店址和营业情况。</p><div class="mealSources">'+at('路居镇 荷花小院土菜馆','高德搜店','玉溪市')+link(orig(7),'又一村原帖 ↗')+link('https://yuxi.jiwu.com/loupan/191190.html','地址参考 ↗')+link('https://you.ctrip.com/food/0/78512961.html','小湾店菜单 ↗')+link('https://www.trip.com/restaurant/china/chengjiang/detail/restaurant-151787533/','澄宴地址 ↗')+'</div></details>':'')+'</div>';
 }
 function switchDay(i,j,write=true){
  day=i;if(j!==undefined)plans[i]=j;render();
@@ -208,6 +262,8 @@ document.addEventListener('click',async e=>{
  if(d.zoom!=null)return selectStop(+d.zoom,true);
  if(d.stop!=null){selectStop(+d.stop);$('#stop'+d.stop).scrollIntoView({block:'center'});return}
  if(d.filter!=null)return atlas(+d.filter);
+ if(d.group)return compareGroup(d.group);
+ if(d.pick)return openPlace(d.pick,true);
  if(d.detail){let i=plan().list.findIndex(v=>v[0]===d.detail);if(i>=0)selectStop(i);openPlace(d.detail);return}
  if(d.photo){let [id,n]=d.photo.split(',');album=places[id];frame=+n;photo();return}
  if(d.copy){const v=places[d.copy];try{await navigator.clipboard.writeText(near(v.id)+' '+v.nav);b.textContent='已复制';setTimeout(()=>b.textContent='复制地名',1800)}catch{window.prompt('请复制导航地名',near(v.id)+' '+v.nav)}}

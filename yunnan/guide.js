@@ -4,7 +4,9 @@ const refs = [null,
  ['出门看天气','抚仙湖冬樱花拍照攻略，3个免费机位收好','6b27b0f8000000002a006582'],
  ['嘉尔的球','没人分享过的抚仙湖禄充景区的宝藏小众机位','6aa7ccdc0000000026019ba5'],
  ['夏洛特.📸','抚仙湖的复古拱门！把南法的松弛感焊死','6a2459f7000000001c027905'],
- ['钟气十足','7个昆明冬樱花拍照地合集！原图直出！','69566951000000001e015cc5']
+ ['钟气十足','7个昆明冬樱花拍照地合集！原图直出！','69566951000000001e015cc5'],
+ ['Sucy_','不是南法🌊抚仙湖新发现的！！好美啊','6a93ac52000000002501a43b'],
+ ['又一村','抚仙湖道地美食 不喜欢吃旅游景点饭的请进','6a60c84d000000000f033b67']
 ];
 const sources={"lao":"https://you.ctrip.com/sight/kunming29/5072676.html","yue":"https://you.ctrip.com/sight/chengjiang2171/1416854.html","lu":"https://you.ctrip.com/sight/chengjiang2171/17495.html","hong":"https://you.ctrip.com/sight/chengjiang2171/134041741.html","fuwan":"https://you.ctrip.com/sight/chengjiang2171/136616401.html","cui":"https://you.ctrip.com/sight/kunming29/12098.html","hai":"https://you.ctrip.com/sight/kunming29/112647020.html","ying":"https://you.ctrip.com/sight/chengjiang2171/1827418.html","base":"https://hotels.ctrip.com/hotels/129921106.html","s":"https://m.ctrip.com/html5/hotel/hoteldetail/79757899.html","mu":"https://tw.trip.com/restaurant/china/chengjiang/detail/restaurant-130693263/","yi":"https://www.kunming.cn/news/c/2025-12-26/14005593.shtml","school":"https://www.sohu.com/a/846764141_417747","chun":"https://www.sohu.com/a/846764141_417747","shuang":"https://www.sohu.com/a/846764141_417747","news":"https://ditu.amap.com/place/B0367005CC","yang":"https://ditu.amap.com/place/BX10029785","air":"https://ditu.amap.com/place/B0FFG4W4QA"};
 const blossoms=[[2,'湖边长椅与单树'],[3,'沙滩独树与远山'],[4,'红栏栈道的曲线'],[5,'花间的波光']];
@@ -13,7 +15,7 @@ function place(id,short,nav,region,light,walk,shot,tip,ref=0,pics=[]){
  places[id]={id,short,nav,region,light,walk,shot,tip,ref,pics};
 }
 place('air','长水机场','昆明长水国际机场 T1 航站楼','昆明 · 官渡','按机票倒推','接机先确认到达口，取还车请用租车订单上的门店定位。地图标到航站楼附近。','留出取行李、找车和吃饭的时间，落地当天优先吃过午饭再出发。','如需异地还车或接驳，额外多留 30–45 分钟。航班变动优先调整送机时间。');
-place('base','宝麗湾','抚仙湖宝麗湾酒店及度假村','抚仙湖 · 东北岸','17:30–18:25','澄江市环湖北路 9 号，寒武纪小镇内。导航到酒店大堂，别选旁边的乐园入口。','放下行李后在酒店开放的观景区选开阔方向，等天空转粉。','前两晚用群内携程卡片的酒店作车程起点。若行李多，先联系前台确认寄存。');
+place('base','宝麗湾酒店','抚仙湖宝麗湾酒店及度假村','住宿 · 抚仙湖东北岸','酒店看晚霞可留 17:30–18:25','澄江市环湖北路 9 号，寒武纪小镇内。导航到酒店大堂，别选旁边的乐园入口。','放下行李后在酒店开放的观景区选开阔方向，等天空转粉。','1 月 1、2 日连住两晚。若行李多，先联系前台确认寄存。');
 place('lu','禄充 · 波息湾','禄充风景区','抚仙湖 · 西岸','14:45–16:30','停好车，按景区指示走向波息湾，沿岸找枝干向湖面伸出的大枯树。给工作人员看图 3 最直观，树本身没有可靠坐标。','先拍枯树的全景，再走近拍人像。让脸落在亮处。大榕树旁的石滩能拍水面倒影。','大榕树背光且可能排队，直接去旁边石滩。作者图 1–3 是枯树，4–5 是榕树，6–7 是石滩。',3,[[3,'波息湾 · 枯树全景'],[1,'枯树近景与光影'],[6,'大榕树旁的石滩'],[4,'大榕树 · 排队就跳过']]);
 place('hong','红沙滩','抚仙湖红沙滩','抚仙湖 · 西北岸','16:15–17:25','在红沙滩附近下车，朝红山咀方向步行约 500 米。给去回步行合计留 20 分钟。','到岸边先看花量，用侧光拍粉色花枝、沙滩与湖面。','晚于 16:50 才离开禄充就跳过这里，直接回酒店。',2,blossoms);
 place('fuwan','抚海湾','广龙抚海湾湿地公园','抚仙湖 · 北岸','10:15–11:30','地图搜广龙抚海湾湿地公园。笔记只标到园名，园内具体哪一棵树仍待核实。','先看入口附近的花况，找开阔湖面做背景，拍花枝和侧脸。','如果 15 分钟内没看到合适的花，沿湖散步即可。',2,blossoms);
@@ -34,3 +36,23 @@ place('hai','海洪湿地','海洪湿地公园','昆明 · 滇池北岸','14:00�
 
 
 const scenery={"lao": "https://dimg04.c-ctrip.com/images/0100512000lyspjqk4959_W_1080_0_Q80.jpg?proc=crop/m_c,w_2500,h_1666,x_0,y_0,A7E3&_fr=wc", "cui": "https://dimg04.c-ctrip.com/images/100a1f000001grncg2491_W_1080_0_Q80.jpg?proc=crop/m_c,w_3823,h_2549,x_1,y_0,89AC&_fr=wc", "yue": "https://dimg04.c-ctrip.com/images/100912000000snh4cFA6A_W_1080_0_Q80.jpg?proc=crop/m_c,w_4500,h_3000,x_0,y_0,0305&_fr=wc", "ying": "https://dimg04.c-ctrip.com/images/0105e12000ii279zcABF4_W_1080_0_Q80.jpg?proc=crop/m_c,w_2048,h_1365,x_0,y_0,7C54&_fr=wc", "hai": "https://dimg04.c-ctrip.com/images/0104r120009cu8415036B_W_1080_0_Q80.jpg?proc=crop/m_c,w_2500,h_1666,x_0,y_31,14F1&_fr=wc"};
+
+// Each destination appears in just one comparison group. The cover names a
+// representative frame, never an inferred match between a photo and a tree.
+const scenes=[
+ {area:'抚仙湖',title:'枯树与石滩',cover:'lu',ids:['lu'],hint:'禄充 · 波息湾',caption:'一站拍枯树、倒影和侧光人像。'},
+ {area:'抚仙湖',title:'复古拱廊',cover:'mu',ids:['mu'],hint:'小湾村 · MU 目咖啡',caption:'一次拍齐拱窗、石阶和日落。'},
+ {area:'抚仙湖',title:'抚仙湖冬樱',cover:'hong',ids:['hong','s','fuwan'],hint:'红沙滩、S 湾、抚海湾',caption:'按当天路线选一岸，拍到就收。',shared:true},
+ {area:'抚仙湖',title:'白沙滩与湖湾',cover:'yue',ids:['yue','ying'],hint:'月亮湾、樱花谷',caption:'酒店附近散步，二选一即可。'},
+ {area:'昆明',title:'街头冬樱',cover:'school',ids:['school','yang','news'],hint:'虹山楼梯、羊甫头、新闻中心',caption:'想拍老楼选虹山，栏杆选羊甫头。'},
+ {area:'昆明',title:'呈贡冬樱',cover:'yi',ids:['yi','chun','shuang','central'],hint:'谊康南路花廊、三座公园',caption:'首选沐春园，花少再换一处。'},
+ {area:'昆明',title:'水杉与栈道',cover:'lao',ids:['lao','hai'],hint:'捞渔河、海洪湿地',caption:'落地去捞渔河，返昆选海洪。'},
+ {area:'昆明',title:'翠湖与海鸥',cover:'cui',ids:['cui'],hint:'翠湖公园 · 南门',caption:'返程前绕湖边走一小段。'}
+];
+const contrasts={
+ hong:'西北岸 · 第一天禄充之后顺路看花',s:'东岸 · 去小湾村前顺路拍',fuwan:'北岸 · 第二天走西岸时选这里',
+ yue:'离酒店近，拍棕榈树和白沙滩',ying:'东岸沙滩与远山，别把地名当花讯',
+ school:'老楼梯和树冠 · 上午优先',yang:'白栏杆与铁路感 · 顺路送机',news:'单树与绿篱 · 虹山拥挤时替换',
+ yi:'成排树冠 · 先看沐春园花廊',chun:'高枝配蓝天 · 适合低角度',shuang:'坡地弯道 · 适合走动抓拍',central:'大草坪边的一排花 · 适合远景',
+ lao:'滇池东岸 · 落地偏晚替换禄充',hai:'滇池北岸 · 返昆替换花廊'
+};
