@@ -7,9 +7,10 @@ const refs = [null,
  ['钟气十足','7个昆明冬樱花拍照地合集！原图直出！','69566951000000001e015cc5'],
  ['Sucy_','不是南法🌊抚仙湖新发现的！！好美啊','6a93ac52000000002501a43b'],
  ['又一村','抚仙湖道地美食 不喜欢吃旅游景点饭的请进','6a60c84d000000000f033b67'],
- ['碳烤小🐑','抚仙湖躺平','69d20d8f000000001e00dc0a']
+ ['碳烤小🐑','抚仙湖躺平','69d20d8f000000001e00dc0a'],
+ ['把虫鸣唱给蜻蜓','抚仙湖｜如果你也喜欢拍树的话…','68eb3a26000000000301c5aa']
 ];
-const sources={"lan":"https://hotels.ctrip.com/hotels/48639185.html","lao":"https://you.ctrip.com/sight/kunming29/5072676.html","yue":"https://you.ctrip.com/sight/chengjiang2171/1416854.html","lu":"https://you.ctrip.com/sight/chengjiang2171/17495.html","hong":"https://you.ctrip.com/sight/chengjiang2171/134041741.html","fuwan":"https://you.ctrip.com/sight/chengjiang2171/136616401.html","cui":"https://you.ctrip.com/sight/kunming29/12098.html","hai":"https://you.ctrip.com/sight/kunming29/112647020.html","ying":"https://you.ctrip.com/sight/chengjiang2171/1827418.html","base":"https://hotels.ctrip.com/hotels/129921106.html","s":"https://m.ctrip.com/html5/hotel/hoteldetail/79757899.html","mu":"https://tw.trip.com/restaurant/china/chengjiang/detail/restaurant-130693263/","yi":"https://www.kunming.cn/news/c/2025-12-26/14005593.shtml","school":"https://www.sohu.com/a/846764141_417747","chun":"https://www.sohu.com/a/846764141_417747","shuang":"https://www.sohu.com/a/846764141_417747","news":"https://ditu.amap.com/place/B0367005CC","yang":"https://ditu.amap.com/place/BX10029785","air":"https://ditu.amap.com/place/B0FFG4W4QA"};
+const sources={"dou":"https://www.amap.com/place/B0IBSHS3M4","lan":"https://hotels.ctrip.com/hotels/48639185.html","lao":"https://you.ctrip.com/sight/kunming29/5072676.html","yue":"https://you.ctrip.com/sight/chengjiang2171/1416854.html","lu":"https://you.ctrip.com/sight/chengjiang2171/17495.html","hong":"https://you.ctrip.com/sight/chengjiang2171/134041741.html","fuwan":"https://you.ctrip.com/sight/chengjiang2171/136616401.html","cui":"https://you.ctrip.com/sight/kunming29/12098.html","hai":"https://you.ctrip.com/sight/kunming29/112647020.html","ying":"https://you.ctrip.com/sight/chengjiang2171/1827418.html","base":"https://hotels.ctrip.com/hotels/129921106.html","s":"https://m.ctrip.com/html5/hotel/hoteldetail/79757899.html","mu":"https://tw.trip.com/restaurant/china/chengjiang/detail/restaurant-130693263/","yi":"https://www.kunming.cn/news/c/2025-12-26/14005593.shtml","school":"https://www.sohu.com/a/846764141_417747","chun":"https://www.sohu.com/a/846764141_417747","shuang":"https://www.sohu.com/a/846764141_417747","news":"https://ditu.amap.com/place/B0367005CC","yang":"https://ditu.amap.com/place/BX10029785","air":"https://ditu.amap.com/place/B0FFG4W4QA"};
 const blossoms = [[2,'湖边长椅'],[3,'沙滩与树'],[4,'红栏栈道'],[5,'花枝与湖面']];
 const places = {};
 function place(id,short,nav,region,light,walk,shot,tip,ref=0,pics=[]){
@@ -21,11 +22,13 @@ place('air','长水机场','昆明长水国际机场 T1 航站楼','昆明 · �
 place('base','宝麗湾酒店','抚仙湖宝麗湾酒店及度假村','抚仙湖 · 东北岸','17:30–18:25',
   '澄江市环湖北路 9 号，寒武纪小镇内。去酒店大堂，避开乐园入口。',
   '在酒店开放的观景区拍晚霞。','1 月 1 日入住，1 月 3 日退房。');
-place('lu','禄充 · 波息湾','禄充风景区','抚仙湖 · 西岸','14:45–16:30',
-  '进景区往波息湾走。沿岸找树枝伸向湖面的枯树，位置可对照图 3。树下没有单独的导航点。',
+place('lu','禄充 · 波息湾','禄充风景区波息湾停车场','抚仙湖 · 西岸','14:45–16:30',
+  '按第二篇原帖搜「波息湾停车场」。如景区限行，在入口停车后步行去波息湾。地图标在禄充景区。',
   '从岸边拍枯树全景。拍人像时避开脸上的树枝阴影。大榕树背光，需补光，旁边的石滩能拍倒影。',
   '原帖图 1–3 是枯树，图 4–5 是榕树，图 6–7 是石滩。榕树有人排队时可先去石滩。',3,
   [[3,'枯树全景'],[1,'枯树人像'],[6,'石滩倒影'],[4,'大榕树']]);
+// 同一片湖岸，两位作者各自的原帖图号。
+const treeAlbum={id:'luTree',ref:9,pics:[[1,'横枝下的湖岸'],[14,'笔架山俯瞰']]};
 place('hong','红沙滩','抚仙湖红沙滩','抚仙湖 · 西北岸','16:15–17:25',
   '从红沙滩往红山咀走约 500 米。往返步行约 20 分钟。',
   '在岸边侧对阳光，拍花枝、沙滩和湖面。','从禄充出发若已过 16:50，可直接回酒店，车程约 30–45 分钟。',2,blossoms);
@@ -37,14 +40,9 @@ place('s','S 湾冬樱','澄江抚仙湖益湖嘉里农家乐','抚仙湖 · 东
   '沿湖边找冬樱，人物侧对湖面。','地图标在农家乐，树的具体位置待核实。',2,blossoms);
 place('lan','阑珊宿花园','抚仙湖阑珊宿全湖景小院','抚仙湖 · 小湾村','11:00–11:50',
   '导航到小湾村 58 号。到前台问旁边的花园咖啡店怎么走，找竹棚下的木拱门。地图标在民宿。',
-  '原帖图 1 从棚下朝花园拍，人站在拱门里。图 2、3 从花径另一头回拍小屋。图 4 坐在白纱帘旁的藤椅上。',
+  '图 1 从竹棚下朝木拱门拍。图 2 人站花径中间，图 3 退到木栏旁拍小屋全景。图 4 坐在白纱帘旁的藤椅上。',
   '作者在评论里说，非住客买杯咖啡就能拍。原帖摄于春假，元旦的花量和消费要求到店确认。',8,
-  [[1,'花园小径'],[2,'窗边藤椅'],[3,'棚下灯光']]);
-places.lan.hotelPhotos = [
-  'https://dimg04.c-ctrip.com/images/1mc2f12000t2u5ntn800D_W_480_0_Q80.jpg',
-  'https://dimg04.c-ctrip.com/images/1mc1c12000raauhpd1557_W_480_0_Q80.jpg',
-  'https://dimg04.c-ctrip.com/images/1mc6912000raiyumq4399_W_480_0_Q80.jpg'
-];
+  [[1,'木拱门'],[2,'花径人像'],[3,'花园全景'],[4,'窗边藤椅']]);
 place('mu','MU · 目咖啡','MU·目咖啡','抚仙湖 · 小湾村','15:30–17:30',
   '右所镇小湾路小湾村豹子洞。对照图 12 找店招，进店问拱廊和石阶的位置。',
   '在通道里朝湖拍单拱窗，站到连拱正中拍人像。石阶从下往上拍，17:15 后去露台。',
@@ -58,6 +56,11 @@ place('yue','月亮湾','月亮湾湿地公园','抚仙湖 · 北岸','10:00–1
   '从棕榈树之间拍湖面和远山。','从宝麗湾酒店开车约 10–15 分钟。门票和开放时间以现场为准。');
 place('ying','樱花谷','抚仙湖畔樱花谷','抚仙湖 · 东岸','10:30–11:30',
   '进园后沿步道走到湖边沙滩。','从沙滩拍岸线和远山。','冬樱攻略里列的三处机位不含樱花谷。');
+place('dou','斗南花市','斗南花市地面停车场','昆明 · 呈贡','13:00–14:15',
+  '呈贡区金桂街 76 号。停车后找「主场馆」，进一楼鲜切花区。地图标到花市，停车入口看现场指示。',
+  '先问摊主能否拍照。衣服颜色鲜艳，选一束白花或浅色花，站在同色花桶旁拍半身。到门口再拍一张抱花走出来的全身照。',
+  '14:15 前包好花，留 15 分钟走回停车场。来不及就请摊主帮忙寄送。',0,[[1,'花市入口']]);
+places.dou.credit={url:'https://commons.wikimedia.org/wiki/File:昆明斗南花卉市场01.jpg',author:'瑞丽江的河水',license:'https://creativecommons.org/licenses/by-sa/4.0/'};
 place('yi','谊康南路','沐春园（谊康南路）','昆明 · 呈贡','11:00–15:30',
   '走到沐春园靠谊康南路的一侧。也可找中通世纪广场峯荟花园。从联大街地铁站 E 口步行约 800 米。',
   '原帖图 1–5。站在人行道上，顺着树干排列的方向拍，让两侧树冠在人物上方合拢。',
@@ -93,10 +96,11 @@ const scenery={"lao": "https://dimg04.c-ctrip.com/images/0100512000lyspjqk4959_W
 
 // 同篇冬樱照片只展示一次，未核实的照片不标具体拍摄地。
 const scenes = [
-  {area:'抚仙湖',title:'枯树和石滩',cover:'lu',ids:['lu'],hint:'禄充 · 波息湾'},
+  {area:'抚仙湖',title:'湖边大树和石滩',cover:'lu',ids:['lu'],hint:'禄充 · 波息湾'},
   {area:'抚仙湖',title:'小湾村',cover:'mu',ids:['lan','mu'],hint:'阑珊宿花园、MU 目咖啡'},
   {area:'抚仙湖',title:'湖边冬樱',cover:'hong',ids:['hong','s','fuwan'],hint:'红沙滩、S 湾、抚海湾',shared:true},
   {area:'抚仙湖',title:'沙滩',cover:'yue',ids:['yue','ying'],hint:'月亮湾、樱花谷'},
+  {area:'昆明',title:'斗南花市',cover:'dou',ids:['dou'],hint:'主场馆一楼 · 鲜切花区'},
   {area:'昆明',title:'街边冬樱',cover:'school',ids:['school','yang','news'],hint:'虹山、羊甫头、新闻中心'},
   {area:'昆明',title:'呈贡冬樱',cover:'yi',ids:['yi','chun','shuang','central'],hint:'谊康南路、春城、双拥、中央公园'},
   {area:'昆明',title:'水杉栈道',cover:'lao',ids:['lao','hai'],hint:'捞渔河、海洪湿地'},
