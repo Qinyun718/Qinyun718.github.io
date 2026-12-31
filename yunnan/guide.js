@@ -100,6 +100,14 @@ place('shuang','双拥公园','昆明市双拥公园','昆明 · 呈贡','10:00�
 place('central','呈贡中央公园','昆明呈贡中央公园','昆明 · 呈贡','15:00–16:30',
   '在春城公园和双拥公园之间。冬樱沿中央草坪外围分布，入口待核实。',
   '原帖图 18。人物站在树前，摄影者隔着草坪拍整排树冠。','',5,[[18,'草坪边的冬樱']]);
+// 住处按海埂公园正门估算，公园的导航只供散步时使用。
+places.stay={id:'stay',short:'海埂公园附近住宿',parking:'geng'};
+sources.geng='https://www.amap.com/place/B036709HYR';
+place('geng','海埂公园','滇池海埂公园（正门）','昆明 · 滇池北岸','09:30–10:45',
+  '西山区滇池路 1318 号。从正门往湖边走。也可以从离住处最近的开放入口进园。',
+  '把人放在画面侧边，留出湖面，海鸥飞过时连拍。再往后退几步，把西山和人一起拍进去。',
+  '公园改造分段施工，当天按现场指引走。照片摄于 7 月，供辨认湖岸和远山。',0,[[1,'海埂公园看滇池 · 7 月实景']]);
+places.geng.credit={url:'https://commons.wikimedia.org/wiki/File:昆明滇池海埂公园_01.jpg',author:'Liuxingy',license:'https://creativecommons.org/licenses/by-sa/4.0/'};
 place('cui','翠湖公园','昆明翠湖公园南门','昆明 · 五华','10:30–12:00',
   '从翠湖南路一侧进南门，沿湖走到桥边，再原路返回。',
   '在桥边拍倒影和海鸥。','');
@@ -119,7 +127,7 @@ const scenes = [
   {area:'昆明',title:'街边冬樱',cover:'school',ids:['school','yang','news'],hint:'虹山、羊甫头、新闻中心'},
   {area:'昆明',title:'呈贡冬樱',cover:'yi',ids:['yi','chun','shuang','central'],hint:'谊康南路、春城、双拥、中央公园'},
   {area:'昆明',title:'水杉栈道',cover:'lao',ids:['lao','hai'],hint:'捞渔河、海洪湿地'},
-  {area:'昆明',title:'湖边海鸥',cover:'cui',ids:['cui'],hint:'翠湖公园南门'}
+  {area:'昆明',title:'湖边海鸥',cover:'geng',ids:['geng','cui'],hint:'海埂公园、翠湖公园'}
 ];
 const contrasts = {
   lan:'花园拱门、花径和藤椅',mu:'拱窗、石阶和湖边露台',
@@ -127,5 +135,6 @@ const contrasts = {
   bi:'沿步道上山，从高处拍岩壁和湖面',lu:'沿湖岸找枯树、榕树和石滩',
   school:'居民楼外的台阶',yang:'地铁 D 口的白栏杆',news:'丹霞路 198 号，绿篱旁的冬樱',
   yi:'沐春园旁的成排冬樱',chun:'东 2 号门附近，仰拍树冠',shuang:'山坡弯道',central:'草坪边的一排冬樱',
+  geng:'1 月 4 日 · 滇池边散步、拍海鸥和西山',cui:'旧攻略 · 市区，未排进行程',
   lao:'滇池东岸，呈贡区',hai:'滇池北岸，1 月 3 日备选'
 };

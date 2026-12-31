@@ -33,7 +33,7 @@ const addOns=[
   [[]],
   [[],['bi','lan','mu'],['bi','lu','hong'],['lan'],[],['lan']],
   [['yi','yang','chun','central','shuang','hai'],['yang','chun','central','shuang','hai'],['dou','yi','yang']],
-  [['news','yang','hai'],['cui','hai']]
+  [[]]
 ];
 let day=0,plans=[0,0,0,0],active=0,album,frame,markers=[],routes=[],pins=[],dd=0;
 const plan=()=>days[day].plans[plans[day]];
@@ -70,16 +70,19 @@ function changeRestaurant(el,id){
   $(target+' [data-restaurant]').focus({preventScroll:true});
   window.scrollBy(0,$(target).getBoundingClientRect().top-top);
 }
-// 翠湖只用于市区住宿的里程估算，不能把它当成酒店导航。
-function cityEstimate(i){
-  return plan().list[i]?.[0]==='cui' && (day===2 || (day===3 && i===0));
+function isStay(i){
+  return plan().list[i]?.[0]==='stay';
+}
+function stayLabel(){
+  if(day===2)return '海埂公园附近住宿';
+  return plan().lunchNearby?'退房、午饭':'退房取行李';
 }
 function stopName(i){
-  return cityEstimate(i)?'市区住宿':places[plan().list[i][0]].short;
+  return isStay(i)?stayLabel():places[plan().list[i][0]].short;
 }
 function openStop(i){
   selectStop(i);
-  if(cityEstimate(i)){
+  if(isStay(i)){
     $('#stop'+i).scrollIntoView({block:'center'});
     return;
   }
@@ -150,6 +153,9 @@ function labels(){
    const w=label.offsetWidth+4,h=label.offsetHeight+2;
    const center=Math.min(Math.max(2,pt.x-w/2),box.x-w-2);
    const candidates=[['',pt.x+19,pt.y-14],['left',pt.x-w-19,pt.y-14],['down',center,pt.y+19],['up',center,pt.y-h-17]];
+   if(day===2&&pins[i]==='geng'){
+     candidates.push(['down',pt.x-w,pt.y+19],['up',pt.x-w,pt.y-h-17]);
+   }
    let found=false;
    for(const [cl,x,y] of candidates){
      if(x<1||x+w>box.x-1||y<1||y+h>box.y-2)continue;
@@ -194,8 +200,8 @@ function plot(){
   const first=stops.indexOf(id);
   const numbers=stops.flatMap((v,i)=>v===id?[i+1]:[]);
   const sharedLake=id==='lu'&&numbers.length>1;
-  const name=cityEstimate(first)?'翠湖（估算）':sharedLake?'笔架山 / 大枯树':id==='lu'?'波息湾大枯树':places[id].short;
-  const caption=cityEstimate(first)&&day===2?'住宿':name;
+  const name=isStay(first)?'海埂公园附近住宿（估算）':sharedLake?'笔架山 / 大枯树':id==='lu'?'波息湾大枯树':places[id].short;
+  const caption=isStay(first)?'海埂住宿':name;
   const m=L.marker(geo[id],{title:name,keyboard:true,icon:L.divIcon({className:'marker',iconSize:[29,29],iconAnchor:[14,14],html:'<span class="poi">'+numbers.join('/')+'</span><span class="maplabel">'+caption+'</span>'})});
   m.on('click',()=>sharedLake?compareGroup('lu'):openStop(id===stops[active]?active:first));m.addTo(group);markers.push(m);
  });
@@ -241,9 +247,10 @@ function legTo(i,drive){
   if(!i)return '';
   const prev=parking(plan().list[i-1][0]),id=parking(plan().list[i][0]);
   const leg=driveLeg(i);
-  if(!leg)return '<div class="leg walk"><span>步行去吃饭，车留在波息湾。</span></div>';
+  if(!leg)return '<div class="leg walk"><span>'+(isStay(i)?'就近回住处':'步行去吃饭，车留在波息湾。')+'</span></div>';
   const km=leg[0];
-  const route=cityEstimate(i)||cityEstimate(i-1)?'<span>按翠湖估算</span>':
+  const route=isStay(i)?'<span>按公园正门估算</span>':
+    isStay(i-1)?link(segment(prev,id),'参考路线 ↗'):
     id==='lu'?link(nav('lu'),'高德搜停车场 ↗'):link(segment(prev,id),'高德路线 ↗');
   const dist=km<1?Math.round(km*1000)+' 米':km+' 公里';
   const lunch=plan().lunch&&prev==='lan'&&id==='mu'
@@ -266,12 +273,12 @@ function preview(p){
   return '<div class="peek">'+button('data-photo="'+p.id+',0"',image+label)+credit+'</div>';
 }
 function showStep([id,t,drive,detail,optional],i){
-  const p=places[id],estimate=cityEstimate(i);
-  const title=estimate?'昆明住处':button('data-detail="'+id+'"',p.short);
+  const p=places[id],estimate=isStay(i);
+  const title=estimate?stayLabel():button('data-detail="'+id+'"',p.short);
   const marker=button('data-zoom="'+i+'" aria-label="在地图上查看'+stopName(i)+'"',i+1,'num');
   const head='<div class="timebar"><span class="time">'+t+'</span><h3>'+title+'</h3>'+
     (optional?'<span class="optional">'+optional+(isRestaurant(id)?' · '+foodSource[id]:'')+'</span>':'')+'</div>';
-  const destination=estimate?'<p class="estimate">地图以翠湖为参照，住宿地址见酒店订单。</p>':
+  const destination=estimate?(day===2?'':'<p class="estimate">车程按海埂公园正门估算。</p>'):
     button('data-zoom="'+i+'" aria-label="地图定位 '+p.nav+'"',pin+p.nav,'dest');
   const photos=estimate?'':p.pics.length===1?preview(p):gallery(p);
   const meal=id==='lu'?lakeLunch():'';
@@ -285,16 +292,14 @@ function flight(){
   $('label[for="flight"]').textContent=day===2?'朋友的航班':'航班起飞时间';
   $('#flightHint').textContent=day===2
     ?'出发提醒按起飞前 4 小时算，含去机场的车程。'
-    :'按国内航班预留 4 小时，含还车和接驳。';
+    :'填入国内航班时间，按提前 4 小时出发倒推，含车程、还车和接驳。';
   if(day===2){
     $('#intro').textContent=v&&v!==departureFlight
       ?'航班改为 '+v+'，请看地图下的出发提醒。下方行程按 '+departureFlight+' 编排。'
       :'13:20 一起吃午饭，15:00 送机，'+departureFlight+' 起飞。';
   }
   if(!v){$('#limit').textContent='';return}
-  const [h,m]=v.split(':').map(Number);
-  const t=h*60+m-240;
-  const out=(t<0?'前一天 ':'')+String(Math.floor((t+1440)%1440/60)).padStart(2,'0')+':'+String((t+1440)%60).padStart(2,'0');
+  const t=leaveBy(v),out=clockText(t);
   if(day===2){
     const shop=places[selectedRestaurant()].short;
     $('#limit').textContent=t>=900
@@ -302,11 +307,14 @@ function flight(){
       :'最晚 '+out+' 出发去机场。'+(t<830?'跳过市区聚餐，提前出发。':'午饭需要提前或缩短。');
     return;
   }
-  const deadline=plans[3]?760:800;
-  const caution=t>=deadline?'':t<640?'取消市区拍摄。':'缩短翠湖停留时间。';
-  $('#limit').textContent='最晚 '+out+' 出发去机场。'+caution;
+  $('#limit').textContent='建议 '+out+' 前从海埂出发。'+(!plan().lunchNearby&&plan().list[0][0]==='geng'?'午饭留到机场。':'');
 }
-$('#flight').oninput=e=>{times[day]=e.target.value;flight()};
+$('#flight').oninput=e=>{
+  times[day]=e.target.value;
+  if(day!==3)return flight();
+  days[3].plans[0]=returnPlan(times[3]);
+  render();
+};
 function render(){
   const p=plan(),d=days[day];
   $('#days').innerHTML=days.map((v,j)=>button('data-day="'+j+'" aria-pressed="'+(day===j)+'" aria-label="'+v.date+' '+v.week+' '+v.name+'"',
@@ -332,7 +340,7 @@ function render(){
   $('#totals').dataset.overview='约 '+Math.round(km)+' 公里 <span>'+duration(lo)+'–'+duration(hi)+'</span>';
   $('#mapstops').innerHTML=p.list.map(([id,t],i)=>{
     const start=t.match(/^[0-9]{2}:[0-9]{2}/)?.[0]||(id==='air'?'按航班':t);
-    const label=id==='bi'?'笔架山':id==='lu'?'大枯树':id==='base'&&day===0?(i===2?'入住化妆':'回酒店'):
+    const label=isStay(i)&&day===2?'海埂住宿':id==='bi'?'笔架山':id==='lu'?'大枯树':id==='base'&&day===0?(i===2?'入住化妆':'回酒店'):
       stopName(i).replace('阑珊宿花园','阑珊宿').replace('酒店','').replace('MU · ','');
     const meal=id==='lu'?button('data-lake-meal="'+i+'"','<span>'+p.lunchAtLake.slice(0,5)+'</span><b>禄充午饭</b>'):'';
     return meal+button('data-stop="'+i+'" aria-label="第'+(i+1)+'站 '+stopName(i)+' '+start+'"',
@@ -342,7 +350,8 @@ function render(){
   $('#meals').innerHTML=mealPlan();
   $$('.fold').forEach(el=>el.open=false);
   $('.timer').hidden=day<2;
-  $('#flight').value=times[day];flight();
+  if($('#flight').value!==times[day])$('#flight').value=times[day];
+  flight();
   const extra=[...addOns[day][plans[day]]];
   const alternate=p.morning?(p.morning==='bi'?'hong':'bi'):null;
   if(alternate)extra.unshift(alternate);
@@ -363,13 +372,13 @@ function openPlace(id,compare=false){
       const morning=['bi','hong'].includes(id)?id:(plan().morning||'bi');
       if(v.morning!==morning||v.garden!==(plan().garden??true))return [];
     }
-    const stop=v.list.findIndex(([key],k)=>key===id && !(id==='cui'&&(i===2||k===0)));
+    const stop=v.list.findIndex(([key])=>key===id);
     if(stop<0)return [];
     return [button('data-jump="'+i+','+j+','+stop+'"',d.date+' · '+(v.morning?(v.morning==='bi'?'笔架山＋大枯树':'红沙滩＋大枯树'):v.name),'soft')];
   }));
   const planned=plan().list.find(([key])=>key===id);
-  const photoTime=planned&&(isRestaurant(id)||p.ref)?planned[1]:p.light;
-  const origin=p.ref||isRestaurant(id)||['base','air'].includes(id)?'':id==='dou'?' · 群里指定':' · 旧攻略';
+  const photoTime=planned&&(isRestaurant(id)||p.ref||id==='geng')?planned[1]:p.light;
+  const origin=p.ref||isRestaurant(id)||['base','air'].includes(id)?'':id==='dou'?' · 群里指定':id==='geng'?' · 住处附近':' · 旧攻略';
   $('#detailBody').innerHTML=back+'<small>'+p.region+origin+'</small><h2>'+p.short+'</h2>'+
     '<p class="detailTime">'+(id==='air'?'':isRestaurant(id)?'昆明午饭　':id==='base'?'看晚霞　':'建议拍摄　')+photoTime+'</p>'+
     '<div class="dest">'+pin+p.nav+'</div>'+actions(p,false)+
@@ -488,8 +497,8 @@ function mealPlan(all=false){
     rows=group(places[selectedRestaurant()].light+'　送机前一起吃午饭',selectedRestaurant())+
       switchRestaurantButton()+group('留昆明的人可选 · 宵夜','bbq');
   }else{
-    rows=section('11:20　午饭',row('翠湖南门附近','旧攻略 · 未选店'))+
-      group('另外收藏的米干和米线','jiao','kong')+group('咖啡备选','zozo');
+    rows=plan().lunchNearby?section('11:30　午饭',row('海埂公园附近','店名待定','退房后就近吃。收藏里还没有确认在这一带的店。')):
+      section('返程',row('先去机场','按航班时间安排用餐'));
   }
   return '<div class="foodtabs" role="group" aria-label="餐厅范围">'+filters+'</div>'+rows;
 }
@@ -578,7 +587,7 @@ document.addEventListener('click',async e=>{
  if(d.tree!=null){openPlace('lu');$('#detailBody .treeRef').scrollIntoView({block:'start'});return}
  if(d.group)return compareGroup(d.group);
  if(d.pick)return openPlace(d.pick,true);
- if(d.detail){let i=plan().list.findIndex((v,j)=>v[0]===d.detail&&!cityEstimate(j));if(i>=0)selectStop(i);openPlace(d.detail);return}
+ if(d.detail){let i=plan().list.findIndex((v,j)=>v[0]===d.detail&&!isStay(j));if(i>=0)selectStop(i);openPlace(d.detail);return}
  if(d.photo){let [id,n]=d.photo.split(',');album=id===treeAlbum.id?treeAlbum:places[id];frame=+n;photo();return}
  if(d.copy){const v=places[d.copy];try{await navigator.clipboard.writeText(near(v.id)+' '+v.nav);b.textContent='已复制';setTimeout(()=>b.textContent='复制地名',1800)}catch{window.prompt('请复制导航地名',near(v.id)+' '+v.nav)}}
 });

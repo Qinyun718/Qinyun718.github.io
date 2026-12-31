@@ -61,8 +61,8 @@ function sendOffPlans(id){
   const market=['dou','11:10–12:20','55–70','先逛主场馆一楼鲜切花区。穿鲜艳衣服可以抱浅色花束，在花摊前拍照。12:05 包好花，走回停车场。'];
   const finish=drive=>[
     [id,restaurant.light,drive,restaurant.walk+'可点'+restaurant.shot+'。14:45 结账，15:00 开车去机场。','一起吃午饭'],
-    ['air','15:40–16:05','40–65','送朋友到出发层，再开回昆明市区。','送机'],
-    ['cui','17:25 左右','40–65','送机后回住处放行李。']
+    ['air','15:40–16:05','40–65','送朋友到出发层，再开去海埂公园附近的住处。','送机'],
+    ['stay','17:30 左右','55–85','按酒店订单导航，入住后在附近吃晚饭。']
   ];
   const checkout=['base','10:00 退房','','带齐行李和证件，直接从酒店出发。'];
   return [
@@ -88,6 +88,34 @@ function sendOffPlans(id){
       ]
     }
   ];
+}
+// 返程时间未填时只给出上午安排。和送机日一样，按起飞前四小时倒推。
+function leaveBy(time){
+  const [h,m]=time.split(':').map(Number);
+  return h*60+m-240;
+}
+function clockText(minutes){
+  const t=(minutes+1440)%1440;
+  return (minutes<0?'前一天 ':'')+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+function returnPlan(time=''){
+  const latest=time?leaveBy(time):Infinity;
+  const walk=latest>=645; // 09:30 出门，至少逛半小时，再留 45 分钟回住处。
+  const lunch=latest>=750;
+  const end=Math.min(645,latest-45);
+  const list=[];
+  if(walk)list.push(['geng','09:30–'+clockText(end),'',
+    '从住处去公园，沿开放的湖边步道散步。先拍海鸥掠过水面，再朝西山方向拍合照。'+
+    (end<645?'早点折返，留时间退房。':'遇到围挡就原路返回。')]);
+  list.push(['stay',lunch?'11:00–12:15':walk?clockText(end)+' 后':'出发前','',
+    lunch?'退房后寄存行李，11:30 在附近吃饭。走之前记得取行李。':
+    walk?'回住处退房、拿行李，午饭留到机场。':'先退房、拿行李，直接去机场。']);
+  list.push(['air','按航班时间','55–85','先按租车订单去还车点，再去航站楼。还车和接驳另留 30–45 分钟。']);
+  return {
+    name:walk?'海埂公园':'海埂返程',focus:0,suffix:'',lunchNearby:lunch,
+    note:!walk?'航班较早，退房后直接去机场。':lunch?'上午逛海埂公园，回住处附近吃午饭，再去长水机场。':'上午在海埂公园走一小段，回住处拿行李后去机场。',
+    list
+  };
 }
 const days = [
   {
@@ -119,29 +147,7 @@ const days = [
     plans: sendOffPlans('yin')
   },
   {
-    date: '1月4日', week: '周一', name: '昆明返程',
-    plans: [
-      {
-        name: '虹山 · 翠湖', focus: 1,
-        note: '从市区去机场，最晚出发时间按航班倒推。',
-        list: [
-          ['cui', '09:10 出发', '', '从酒店直接去虹家·创就惠民驿站。'],
-          ['school', '09:40–10:35', '15–30', '从驿站往右下坡约 50 米，楼梯在居民楼外。'],
-          ['cui', '11:00–13:20', '15–25', '在翠湖南门附近吃午饭、散步。航班早可从虹山直接去机场，约 45–65 分钟。'],
-          ['air', '按航班时间', '40–65', '先到租车门店还车，再去航站楼。']
-        ]
-      },
-      {
-        name: '丹霞路备选', focus: 2,
-        note: '虹山楼梯人多时，改去丹霞路。两处都拍会压缩午饭时间。',
-        list: [
-          ['cui', '09:10 出发', '', '从酒店直接去虹家·创就惠民驿站。'],
-          ['school', '09:40–09:55', '15–30', '从驿站往右下坡约 50 米。楼梯人少就留在这里拍，跳过新闻中心。'],
-          ['news', '10:15–10:45', '10–20', '丹霞路 198 号，在路边拍冬樱。'],
-          ['cui', '11:10–12:40', '15–25', '在南门附近吃午饭，取行李。'],
-          ['air', '按航班时间', '40–65', '先到租车门店还车，再去航站楼。']
-        ]
-      }
-    ]
+    date: '1月4日', week: '周一', name: '海埂 → 长水机场',
+    plans: [returnPlan()]
   }
 ];

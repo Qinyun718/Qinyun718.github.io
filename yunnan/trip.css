@@ -232,7 +232,9 @@ dialog::backdrop { background:#10292199; backdrop-filter:blur(4px) }
 .peek:has(.imgtitle) img { width:96px; height:144px; grid-row:1/3 }
 .peek:has(.imgtitle) span { align-self:end; font-weight:550 }
 .peek .imgtitle { align-self:start }
-#detail .shots[data-album="dou"] { grid-template-columns:1fr }
+#detail .shots[data-album="dou"],#detail .shots[data-album="geng"] { grid-template-columns:1fr }
+#detail .shots[data-album="geng"] img { aspect-ratio:3/2 }
+.peek [data-photo="geng,0"] img { width:120px; height:80px }
 #detail .shots[data-album="dou"] img { aspect-ratio:4/3; object-fit:contain }
 .shots[data-album="lan"] img,.shots[data-album="luTree"] img { aspect-ratio:3/4 }
 .shots[data-album="lan"] .photo { align-self:start }
