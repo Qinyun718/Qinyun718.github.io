@@ -6,8 +6,16 @@ const pin='<svg width="15" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 const car='<svg width="17" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 17h18v-6l-3-7H6l-3 7v6Zm0-6h18M6 14h2m8 0h2M5 17v3m14-3v3"/></svg>';
 const arrow='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m21 3-8 18-2-8-8-2Z"/></svg>';
 const orig=i=>'https://www.xiaohongshu.com/explore/'+refs[i][2];
-const near=id=>['lu','yue','s','hong','lan','mu','base','ying','fuwan'].includes(id)?'澄江市':'昆明市';
-const nav=id=>nearby(id==='lu'?'波息湾停车场':id==='yi'?'沐春园':id==='s'?'益湖嘉里农家乐':places[id].nav,near(id));
+// 一个停车点可以对应多个步行机位。只把不同停车点之间的路段计入自驾。
+const parking=id=>places[id]?.parking||id;
+function driveLeg(i){
+  if(!i)return null;
+  const stops=plan().list;
+  const from=parking(stops[i-1][0]),to=parking(stops[i][0]);
+  return from===to?null:roads[from+'_'+to];
+}
+const near=id=>['lu','bi','s','hong','lan','mu','base','ying','fuwan'].includes(id)?'澄江市':'昆明市';
+const nav=id=>nearby(parking(id)==='lu'?'波息湾停车场':id==='yi'?'沐春园':id==='s'?'益湖嘉里农家乐':places[id].nav,near(id));
 const segment=(a,b)=>'https://uri.amap.com/navigation?from='+gcj[a].join(',')+','+encodeURIComponent(a==='lu'?'禄充景区（估算）':places[a].short)+'&to='+gcj[b].join(',')+','+encodeURIComponent(places[b].short)+'&mode=car&policy=0&coordinate=gaode&src=yunnan-photo&callnative=1';
 const src=(p,n)=>'ref/'+(p.ref||p.id)+'-'+n+'.jpg';
 function photoCredit(p){
@@ -23,7 +31,7 @@ document.addEventListener('error',e=>{
  if(img.closest('#pic'))$('#pic').textContent='图片未加载，可点下方链接查看。';},true);
 const addOns=[
   [[]],
-  [[],['lan','mu'],['hong','lu'],['hong','yue','lu'],['lan'],[],['lan']],
+  [[],['bi','lan','mu'],['bi','lu','hong'],['lan'],[],['lan']],
   [['yi','yang','chun','central','shuang','hai'],['yang','chun','central','shuang','hai'],['dou','yi','yang']],
   [['news','yang','hai'],['cui','hai']]
 ];
@@ -85,7 +93,7 @@ let drawRegion;
 if(typeof regionalMap==='function'){
  drawRegion=regionalMap(map, overviewData,()=>routes);
  const details=document.createElement('script');
- details.src='region.js?v=2';
+ details.src='region.js?v=3';
  details.onload=()=>drawRegion.update(regionData);
  details.onerror=()=>{$('#tileNotice').hidden=false;$('#tileNotice').textContent='仅显示主路和湖岸线。支路见高德路线。'};
  document.head.appendChild(details);
@@ -134,7 +142,7 @@ function labels(){
    marker.style.left=offset.x+'px';marker.style.top=offset.y+'px';
    used.push({x:pt.x-17,y:pt.y-17,w:34,h:34});
  });
- const focus=pins.indexOf(plan().list[active]?.[0]);
+ const focus=pins.indexOf(parking(plan().list[active]?.[0]));
  const order=markers.map((m,i)=>i).sort((a,b)=>Number(b===focus)-Number(a===focus));
  for(const i of order){
    const pt=layout[i],label=markers[i].getElement()?.querySelector('.maplabel');
@@ -159,10 +167,11 @@ map.on('zoomend moveend resize',labels);
 function selectStop(i,move=false){
  if(day===0&&i<2&&$('#lakeMap').getAttribute('aria-pressed')==='true')fit();
  active=i;
- const id=plan().list[i][0];
+ const id=parking(plan().list[i][0]);
  markers.forEach((m,j)=>{const on=pins[j]===id;m.getElement()?.querySelector('.poi')?.classList.toggle('sel',on);m.setZIndexOffset(on?1000:0)});
- routes.forEach((r,j)=>r.setStyle({color:j===i-1?'#c25641':'#146357',weight:j===i-1?5.5:4.5}));
- if(i)routes[i-1].bringToFront();
+ const incoming=routes.find(r=>r.options.stopIndex===i);
+ routes.forEach(r=>r.setStyle({color:r===incoming?'#c25641':'#146357',weight:r===incoming?5.5:4.5}));
+ incoming?.bringToFront();
  $$('.step').forEach((x,j)=>x.classList.toggle('sel',i===j));
  $$('#mapstops button').forEach(x=>x.classList.toggle('sel',i===Number(x.dataset.stop)));
  if(move){map.setView(geo[id],Math.max(map.getZoom(),13),{animate:false});if(innerWidth<=800)$('#map').scrollIntoView({block:'center'});}
@@ -171,27 +180,30 @@ function selectStop(i,move=false){
 function plot(){
  group.clearLayers();markers=[];routes=[];
  const list=plan().list;
- pins=[...new Set(list.map(v=>v[0]))];
- list.forEach(([id],i)=>{
-  if(!i)return;
-  const coords=roads[list[i-1][0]+'_'+id][2];
+ const stops=list.map(([id])=>parking(id));
+ pins=[...new Set(stops)];
+ list.forEach((_,i)=>{
+  const leg=driveLeg(i);
+  if(!leg)return;
+  const coords=leg[2];
   L.polyline(coords,{color:'#fffef5',weight:8,interactive:false,opacity:.97}).addTo(group);
-  const r=L.polyline(coords,{weight:4.5,color:'#146357',opacity:.96}).addTo(group);
+  const r=L.polyline(coords,{stopIndex:i,weight:4.5,color:'#146357',opacity:.96}).addTo(group);
   r.on('click',()=>openStop(i));routes.push(r);
  });
  pins.forEach(id=>{
-  const first=list.findIndex(v=>v[0]===id);
-  const numbers=list.flatMap((v,i)=>v[0]===id?[i+1]:[]);
-  const name=cityEstimate(first)?'翠湖（估算）':id==='lu'?'波息湾大枯树':places[id].short;
+  const first=stops.indexOf(id);
+  const numbers=stops.flatMap((v,i)=>v===id?[i+1]:[]);
+  const sharedLake=id==='lu'&&numbers.length>1;
+  const name=cityEstimate(first)?'翠湖（估算）':sharedLake?'笔架山 / 大枯树':id==='lu'?'波息湾大枯树':places[id].short;
   const caption=cityEstimate(first)&&day===2?'住宿':name;
   const m=L.marker(geo[id],{title:name,keyboard:true,icon:L.divIcon({className:'marker',iconSize:[29,29],iconAnchor:[14,14],html:'<span class="poi">'+numbers.join('/')+'</span><span class="maplabel">'+caption+'</span>'})});
-  m.on('click',()=>openStop(id===list[active]?.[0]?active:first));m.addTo(group);markers.push(m);
+  m.on('click',()=>sharedLake?compareGroup('lu'):openStop(id===stops[active]?active:first));m.addTo(group);markers.push(m);
  });
  fit();selectStop(plan().focus);
 }
 function gallery(p,long=false){
   if(!p.pics.length){
-    const caption=p.id==='yue'?'月亮湾白沙滩 · 携程 YoYo_7F0G4X0Q':'携程景点图';
+    const caption='携程景点图';
     return scenery[p.id]?link(sources[p.id],'<img loading="lazy" alt="'+p.short+'" src="'+scenery[p.id]+'"><span>'+caption+' ↗</span>','remote'):'';
   }
   const shared=p.ref===2;
@@ -205,19 +217,19 @@ function gallery(p,long=false){
   }
   const images=p.pics.slice(0,long?9:4).map(([n,alt],i)=>button(
     'data-photo="'+p.id+','+i+'" aria-label="放大'+(p.credit?'参考':'原帖')+'图 '+n+' '+alt+'"',
-    (p.id==='lan'||p.id==='lu'||p.id==='luTree'?'<small>图 '+n+'</small>':'')+
+    (p.id==='lan'||p.id==='lu'||p.ref===9?'<small>图 '+n+'</small>':'')+
     '<img loading="lazy" src="'+src(p,n)+'" alt="'+alt+'"><span>'+alt+'</span>','photo'
   )).join('');
   const warning=shared?'<p class="warn">三处冬樱共用照片，具体拍摄点待核实。</p>':'';
-  const extra=p.id==='lu'?button('data-tree','横枝机位和笔架山 ›','sharedLink'):'';
+  const extra=p.id==='lu'?button('data-tree','看横枝机位 ›','sharedLink'):'';
   return warning+'<div class="shots" data-album="'+p.id+'">'+images+'</div>'+
     '<div class="imgtitle"><span>'+photoCredit(p)+'</span>'+
     (shared&&!long?button('data-group="hong"','对比三处冬樱 ›','sharedLink'):'')+(long?'':extra)+'</div>';
 }
 function treeReference(){
-  return '<section class="treeRef"><h3>波息湾横枝和笔架山</h3>'+
-    '<p>图 1 沿湖找低垂的横枝，镜头从树下朝湖面拍，人站在岸边。图 14 是从笔架山看湖，时间够再走山路。</p>'+
-    gallery(treeAlbum,true)+'</section>';
+  return '<section class="treeRef"><h3>波息湾横枝</h3>'+
+    '<p>沿湖找低垂的横枝，镜头从树下朝湖面拍，人站在岸边。</p>'+
+    gallery(treeAlbum,true)+button('data-detail="bi"','同篇图 14 · 笔架山 ›','sharedLink')+'</section>';
 }
 function actions(p,more=true){
   const label=isRestaurant(p.id)?'餐厅详情':p.id==='base'?'酒店详情':p.id==='air'?'机场详情':'机位详情';
@@ -227,8 +239,10 @@ function actions(p,more=true){
 }
 function legTo(i,drive){
   if(!i)return '';
-  const prev=plan().list[i-1][0],id=plan().list[i][0];
-  const km=roads[prev+'_'+id][0];
+  const prev=parking(plan().list[i-1][0]),id=parking(plan().list[i][0]);
+  const leg=driveLeg(i);
+  if(!leg)return '<div class="leg walk"><span>步行去吃饭，车留在波息湾。</span></div>';
+  const km=leg[0];
   const route=cityEstimate(i)||cityEstimate(i-1)?'<span>按翠湖估算</span>':
     id==='lu'?link(nav('lu'),'高德搜停车场 ↗'):link(segment(prev,id),'高德路线 ↗');
   const dist=km<1?Math.round(km*1000)+' 米':km+' 公里';
@@ -244,6 +258,13 @@ function lakeLunch(){
 function gardenChoice(){
   return button('data-garden',plan().garden?'跳过阑珊宿，直接去目咖啡 ›':'加回阑珊宿花园 ›','sharedLink');
 }
+function preview(p){
+  const [n,caption]=p.pics[0];
+  const image='<img src="'+src(p,n)+'" alt="'+caption+'">';
+  const label='<span>'+(p.credit?'':'原帖图 '+n+' · ')+caption+' ↗</span>';
+  const credit=p.id==='bi'?'<div class="imgtitle">'+photoCredit(p)+'</div>':'';
+  return '<div class="peek">'+button('data-photo="'+p.id+',0"',image+label)+credit+'</div>';
+}
 function showStep([id,t,drive,detail,optional],i){
   const p=places[id],estimate=cityEstimate(i);
   const title=estimate?'昆明住处':button('data-detail="'+id+'"',p.short);
@@ -252,8 +273,7 @@ function showStep([id,t,drive,detail,optional],i){
     (optional?'<span class="optional">'+optional+(isRestaurant(id)?' · '+foodSource[id]:'')+'</span>':'')+'</div>';
   const destination=estimate?'<p class="estimate">地图以翠湖为参照，住宿地址见酒店订单。</p>':
     button('data-zoom="'+i+'" aria-label="地图定位 '+p.nav+'"',pin+p.nav,'dest');
-  const photos=estimate?'':p.pics.length===1?
-    '<div class="peek">'+button('data-photo="'+id+',0"','<img src="'+src(p,p.pics[0][0])+'" alt="'+p.short+'"><span>'+(p.credit?'':'原帖图 '+p.pics[0][0]+' · ')+p.pics[0][1]+' ↗</span>')+'</div>':gallery(p);
+  const photos=estimate?'':p.pics.length===1?preview(p):gallery(p);
   const meal=id==='lu'?lakeLunch():'';
   const shortcut=plan().garden!=null&&id==='lu'?gardenChoice():'';
   return legTo(i,drive)+meal+'<article class="step" id="stop'+i+'">'+marker+head+'<p>'+detail+'</p>'+destination+photos+(estimate?'':actions(p))+(isRestaurant(id)?switchRestaurantButton():'')+shortcut+'</article>';
@@ -296,14 +316,15 @@ function render(){
   if(day!==2)$('#intro').textContent=p.note;
   $('#plans').hidden=d.plans.length<2;
   $('#plans').innerHTML=d.plans.map((v,i)=>{
-    if(v.garden===false||v.beach==='hong')return '';
-    const chosen=v===p||Boolean(p.beach&&v.beach);
+    if(v.garden===false||v.morning==='hong')return '';
+    const chosen=v===p||Boolean(p.morning&&v.morning);
     return button('data-variant="'+i+'" aria-pressed="'+chosen+'"',v.name,chosen?'on':'');
   }).join('');
   let km=0,lo=0,hi=0;
   p.list.forEach(([id,t,drive],i)=>{
-    if(!i)return;
-    km+=roads[p.list[i-1][0]+'_'+id][0];
+    const leg=driveLeg(i);
+    if(!leg)return;
+    km+=leg[0];
     const [a,b]=drive.split('–').map(Number);
     lo+=a;hi+=b;
   });
@@ -311,7 +332,7 @@ function render(){
   $('#totals').dataset.overview='约 '+Math.round(km)+' 公里 <span>'+duration(lo)+'–'+duration(hi)+'</span>';
   $('#mapstops').innerHTML=p.list.map(([id,t],i)=>{
     const start=t.match(/^[0-9]{2}:[0-9]{2}/)?.[0]||(id==='air'?'按航班':t);
-    const label=id==='lu'?'大枯树':id==='base'&&day===0?(i===2?'入住化妆':'回酒店'):
+    const label=id==='bi'?'笔架山':id==='lu'?'大枯树':id==='base'&&day===0?(i===2?'入住化妆':'回酒店'):
       stopName(i).replace('阑珊宿花园','阑珊宿').replace('酒店','').replace('MU · ','');
     const meal=id==='lu'?button('data-lake-meal="'+i+'"','<span>'+p.lunchAtLake.slice(0,5)+'</span><b>禄充午饭</b>'):'';
     return meal+button('data-stop="'+i+'" aria-label="第'+(i+1)+'站 '+stopName(i)+' '+start+'"',
@@ -323,12 +344,12 @@ function render(){
   $('.timer').hidden=day<2;
   $('#flight').value=times[day];flight();
   const extra=[...addOns[day][plans[day]]];
-  const alternate=p.beach?(p.beach==='yue'?'hong':'yue'):null;
+  const alternate=p.morning?(p.morning==='bi'?'hong':'bi'):null;
   if(alternate)extra.unshift(alternate);
   $('#options').hidden=!extra.length;
   $('#options small').textContent=extra.length+' 处';
   $('#extra').innerHTML=extra.map(id=>button('data-detail="'+id+'"',places[id].short)).join('')+
-    (alternate?button('data-beach','上午换成'+places[alternate].short+' ›','sharedLink'):'');
+    (alternate?button('data-morning','上午换成'+places[alternate].short.replace('禄充 · ','')+' ›','sharedLink'):'');
   $('#next').textContent=day===3?'查看全部机位 ↓':days[day+1].date+'　'+days[day+1].name+'　›';
   plot();
 }
@@ -338,21 +359,22 @@ function openPlace(id,compare=false){
   $('#detailTitle').textContent=isRestaurant(id)?'餐厅详情':id==='base'?'住宿':id==='air'?'机场':'机位详情';
   const p=places[id],item=(t,v)=>v?'<div class="info"><b>'+t+'</b><p>'+v+'</p></div>':'';
   const when=days.flatMap((d,i)=>d.plans.flatMap((v,j)=>{
-    if(v.beach){
-      const beach=['yue','hong'].includes(id)?id:(plan().beach||'yue');
-      if(v.beach!==beach||v.garden!==(plan().garden??true))return [];
+    if(v.morning){
+      const morning=['bi','hong'].includes(id)?id:(plan().morning||'bi');
+      if(v.morning!==morning||v.garden!==(plan().garden??true))return [];
     }
     const stop=v.list.findIndex(([key],k)=>key===id && !(id==='cui'&&(i===2||k===0)));
     if(stop<0)return [];
-    return [button('data-jump="'+i+','+j+','+stop+'"',d.date+' · '+(v.beach?places[v.beach].short+'＋禄充':v.name),'soft')];
+    return [button('data-jump="'+i+','+j+','+stop+'"',d.date+' · '+(v.morning?(v.morning==='bi'?'笔架山＋大枯树':'红沙滩＋大枯树'):v.name),'soft')];
   }));
   const planned=plan().list.find(([key])=>key===id);
-  const photoTime=planned&&(isRestaurant(id)||p.ref||id==='yue')?planned[1]:p.light;
+  const photoTime=planned&&(isRestaurant(id)||p.ref)?planned[1]:p.light;
   const origin=p.ref||isRestaurant(id)||['base','air'].includes(id)?'':id==='dou'?' · 群里指定':' · 旧攻略';
   $('#detailBody').innerHTML=back+'<small>'+p.region+origin+'</small><h2>'+p.short+'</h2>'+
     '<p class="detailTime">'+(id==='air'?'':isRestaurant(id)?'昆明午饭　':id==='base'?'看晚霞　':'建议拍摄　')+photoTime+'</p>'+
     '<div class="dest">'+pin+p.nav+'</div>'+actions(p,false)+
     item(id==='air'?'接送与租车':id==='base'||isRestaurant(id)?'地址':'怎么走',p.walk)+
+    (id==='bi'?link(nearby('禄充风景区-笔架山','澄江市'),'步行找笔架山 ↗','sharedLink'):'')+
     gallery(p,true)+item(isRestaurant(id)?'可以点': '拍什么',p.shot)+item(id==='base'?'入住日期':'备注',p.tip)+
     (id==='lu'?treeReference():'')+
     (when.length?'<b>相关行程</b><div class="actions">'+when.join('')+'</div>':'');
@@ -481,7 +503,9 @@ function deep(){
  const m=location.hash.match(/^#day([1-4])(-[b-g])?$/);
  if(!m)return render();
  const i=Number(m[1])-1;
- const j=days[i].plans.findIndex((p,n)=>routeSuffix(p,n)===(m[2]||''));
+ // 旧的「跳过禄充」链接现在指向同一条小湾村路线。
+ const suffix=i===1&&m[2]==='-d'?'-c':m[2]||'';
+ const j=days[i].plans.findIndex((p,n)=>routeSuffix(p,n)===suffix);
  switchDay(i,Math.max(j,0),false);
 }
 function showSection(hash){
@@ -508,13 +532,13 @@ $('#lakeMap').onclick=()=>{selectStop(3);fit(true)};
 $('#next').onclick=()=>{if(day<3)switchDay(day+1);else showSection('#atlas')};
 function toggleStop(option){
   const p=plan();
-  if(!p.beach)return;
-  const index=days[day].plans.findIndex(v=>v.beach&&(option==='beach'
-    ?v.beach!==p.beach&&v.garden===p.garden
-    :v.beach===p.beach&&v.garden!==p.garden));
+  if(!p.morning)return;
+  const index=days[day].plans.findIndex(v=>v.morning&&(option==='morning'
+    ?v.morning!==p.morning&&v.garden===p.garden
+    :v.morning===p.morning&&v.garden!==p.garden));
   if(index<0)return;
   switchDay(day,index);
-  if(option==='beach'){
+  if(option==='morning'){
     selectStop(1);
     $('#mapstops [data-stop="1"]').focus({preventScroll:true});
     return;
@@ -530,7 +554,7 @@ document.addEventListener('click',async e=>{
  if(d.day!=null)return switchDay(+d.day);
  if(d.variant!=null)return switchDay(day,+d.variant);
  if(d.garden!=null)return toggleStop('garden');
- if(d.beach!=null)return toggleStop('beach');
+ if(d.morning!=null)return toggleStop('morning');
  if(d.jump){
    const [i,j,idx]=d.jump.split(',');
    $('#detail').close();switchDay(+i,+j);

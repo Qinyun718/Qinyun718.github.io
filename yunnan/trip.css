@@ -123,6 +123,7 @@ nav { gap:25px; font-size:15px; font-weight:550 }
 .actions .more { margin-left:auto; color:var(--deep); padding-right:1px }
 .leg { justify-content:flex-start; padding:16px 0 16px 48px; gap:9px; color:var(--muted); font-size:14px }
 .leg:before { position:absolute; left:3px; width:23px; height:28px; background:var(--paper); content:"" }
+.leg.walk:before { display:none }
 .leg svg { position:absolute; left:5px }
 .leg a,.leg span+span { margin-left:auto }
 .leg span+span,.step p.estimate { color:var(--muted); font-size:14px }
@@ -221,7 +222,16 @@ dialog::backdrop { background:#10292199; backdrop-filter:blur(4px) }
 .info p { padding-top:3px; color:#354e48 }
 #detail .shots { grid-template-columns:repeat(3,minmax(0,1fr)) }
 #detail .photo img { aspect-ratio:4/5 }
-#detail .shots[data-album="lan"],#detail .shots[data-album="luTree"] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#detail .shots[data-album="lan"] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#detail .shots[data-album="bi"],#detail .shots[data-album="luTree"] { grid-template-columns:minmax(0,215px) }
+#detail .shots[data-album="bi"] img { aspect-ratio:2/3; object-fit:contain }
+/* 单张竖图旁并列图号和出处。 */
+.peek:has(.imgtitle) { display:grid; grid-template-columns:96px minmax(0,1fr); column-gap:14px; margin:12px 0 }
+.peek:has(.imgtitle) button { display:contents }
+.peek:has(.imgtitle) button:focus-visible img { outline:3px solid #ce773e }
+.peek:has(.imgtitle) img { width:96px; height:144px; grid-row:1/3 }
+.peek:has(.imgtitle) span { align-self:end; font-weight:550 }
+.peek .imgtitle { align-self:start }
 #detail .shots[data-album="dou"] { grid-template-columns:1fr }
 #detail .shots[data-album="dou"] img { aspect-ratio:4/3; object-fit:contain }
 .shots[data-album="lan"] img,.shots[data-album="luTree"] img { aspect-ratio:3/4 }

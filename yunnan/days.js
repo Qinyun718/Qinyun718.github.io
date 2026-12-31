@@ -19,19 +19,20 @@ const backToHotel=['base','18:55 左右','15–25','回酒店，19:00 在澄宴�
 const redBeach='往红山咀方向走约 500 米找冬樱，往返步行留 20 分钟。花少或到得晚就直接去禄充。';
 const deadTree='从波息湾停车场往湖边走，对照图 3 找大枯树。先拍树和湖的全景，再拍人像，避开脸上的枝影。榕树有人排队就去旁边的石滩拍倒影。';
 
-// 1 月 2 日。月亮湾和红沙滩二选一，午饭后从禄充直接去小湾村。
-function treeAndVillage(withGarden,beach='yue'){
-  const moon=beach==='yue';
+// 笔架山和波息湾共用一个停车点。红沙滩只替换上午，保留原来的分享链接。
+function treeAndVillage(withGarden,morning='bi'){
+  const hill=morning==='bi';
   return {
-    name:'大枯树＋小湾村',suffix:moon?(withGarden?'':'-e'):(withGarden?'-f':'-g'),focus:2,beach,
+    name:'禄充＋小湾村',suffix:hill?(withGarden?'':'-e'):(withGarden?'-f':'-g'),focus:1,morning,
     garden:withGarden,
-    note:(moon?'上午去月亮湾拍白沙滩和棕榈树。':'上午改去红沙滩拍冬樱。')+'13:30 拍禄充波息湾的大枯树，接着去小湾村。'+(withGarden?'先拍阑珊宿，再去目咖啡。':'在目咖啡拍到日落。'),
-    lunchAtLake:'12:00–13:00',
+    note:(hill?'上午上笔架山，午饭后步行去波息湾拍大枯树。':'上午拍红沙滩冬樱，午饭后去波息湾拍大枯树。')+
+      (withGarden?'下午去小湾村，先到阑珊宿，再去目咖啡。':'下午直接去目咖啡。'),
+    lunchAtLake:hill?'12:15–13:15':'12:00–13:00',
     list:[
-      ['base','09:55 出发','','带上当天要用的衣服、手捧花和平底鞋，沿北岸往西开。'],
-      moon?['yue','10:10–11:15','10–15','导航到环湖北路 8 号。进园往南走到白沙滩，从两棵棕榈树之间拍人沿水边走。11:05 往停车场走，11:15 出发去禄充。','白沙滩']
+      ['base',hill?'09:45 出发':'09:55 出发','',hill?'带上手捧花和拍照的衣服，穿平底鞋上山。':'沿北岸往西开，先去红沙滩。'],
+      hill?['bi','10:45–12:00','35–50','沿步道上山。11:15–11:35 在观景处俯拍湖面，左边留出岩壁。拍完下山。','含上下山']
           :['hong','10:30–11:30','25–35',redBeach,'备选'],
-      ['lu','13:30–14:50',moon?'35–45':'20–30',deadTree+'15:00 前回到车上，直接去小湾村。'],
+      ['lu','13:30–14:50',hill?'':'20–30',deadTree+'15:00 前回到车上，直接去小湾村。'],
       ...(withGarden?[['lan','15:50–16:40','35–50',garden+'如果停车要等，就直接去目咖啡。','可跳过']]:[]),
       ['mu',withGarden?'16:50–18:30':'15:50–18:30',withGarden?'3–5':'35–50',
         '先拍单拱窗、连拱和石阶，17:30 去露台拍合照和日落。提前问店里能否穿婚纱拍照。'],
@@ -39,16 +40,14 @@ function treeAndVillage(withGarden,beach='yue'){
     ]
   };
 }
-// 保留旧的小湾村链接。
-function smallBay(beach){
+function smallBay(){
   return {
-    name:beach?'跳过禄充':'只去小湾村',suffix:beach?'-d':'-c',focus:1,
-    note:(beach?'上午去月亮湾和阑珊宿。':'上午在阑珊宿拍花园。')+'午饭后在小湾村逛逛，15:30 去目咖啡。',
-    lunch:beach?'12:30–13:25':'12:15–13:15',
+    name:'只去小湾村',suffix:'-c',focus:1,
+    note:'上午在阑珊宿拍花园。午饭后在小湾村逛逛，15:30 去目咖啡。',
+    lunch:'12:15–13:15',
     list:[
       ['base','10:30 出发','','带上当天要用的衣服、手捧花和平底鞋。'],
-      ...(beach?[['yue','10:45–11:15','10–15','进园往南走到白沙滩。从两棵棕榈树之间拍人沿水边走。']]:[]),
-      ['lan',beach?'11:35–12:15':'11:00–11:50',beach?'15–20':'15–25',garden],
+      ['lan','11:00–11:50','15–25',garden],
       ['mu','15:30–18:30','3–5','先拍拱窗、连拱和石阶，17:15 去露台。日落约 18:30。'],
       backToHotel
     ]
@@ -109,8 +108,7 @@ const days = [
           ['base','17:15 左右','30–45','回酒店休息，18:30 在澄宴中餐厅吃饭。']
         ]
       },
-      smallBay(true),
-      smallBay(false),
+      smallBay(),
       treeAndVillage(false),
       treeAndVillage(true,'hong'),
       treeAndVillage(false,'hong')
