@@ -23,7 +23,7 @@ document.addEventListener('error',e=>{
  if(img.closest('#pic'))$('#pic').textContent='图片未加载，可点下方链接查看。';},true);
 const addOns=[
   [[]],
-  [['fuwan'],['lan','mu'],['hong','lu'],['hong','yue','lu'],['lan','fuwan']],
+  [[],['lan','mu'],['hong','lu'],['hong','yue','lu'],['lan']],
   [['yi','yang','chun','central','shuang','hai'],['yang','chun','central','shuang','hai'],['dou','yi','yang']],
   [['news','yang','hai'],['cui','hai']]
 ];
@@ -93,9 +93,16 @@ if(typeof regionalMap==='function'){
  $('#tileNotice').hidden=false;
 }
 const group=L.layerGroup().addTo(map);
-function fit(){
+function fit(lakeOnly=false){
  if(!routes.length)return;
- const all=routes.flatMap(p=>p.getLatLngs()).concat(pins.map(id=>geo[id]));
+ const closeUp=day===0&&lakeOnly===true;
+ $('#lakeMap').setAttribute('aria-pressed',String(closeUp));
+ $('#totals').innerHTML=closeUp
+   ?'酒店到公园 <span>'+roads.base_fuwan[0]+' 公里 · '+plan().list[3][2]+' 分钟</span>'
+   :$('#totals').dataset.overview;
+ const all=closeUp
+    ?routes.slice(2).flatMap(r=>r.getLatLngs()).concat([geo.base,geo.fuwan])
+    :routes.flatMap(p=>p.getLatLngs()).concat(pins.map(id=>geo[id]));
  map.invalidateSize({animate:false});
  const viewport=map.getSize();
  const min=Math.max(8.5,Math.ceil(4*Math.log2(Math.max(viewport.x/2.35,viewport.y/2.06)*360/256))/4);
@@ -150,6 +157,7 @@ function labels(){
 }
 map.on('zoomend moveend resize',labels);
 function selectStop(i,move=false){
+ if(day===0&&i<2&&$('#lakeMap').getAttribute('aria-pressed')==='true')fit();
  active=i;
  const id=plan().list[i][0];
  markers.forEach((m,j)=>{const on=pins[j]===id;m.getElement()?.querySelector('.poi')?.classList.toggle('sel',on);m.setZIndexOffset(on?1000:0)});
@@ -176,7 +184,7 @@ function plot(){
   const numbers=list.flatMap((v,i)=>v[0]===id?[i+1]:[]);
   const name=cityEstimate(first)?'翠湖（估算）':id==='lu'?'波息湾大枯树':places[id].short;
   const caption=cityEstimate(first)&&day===2?'住宿':name;
-  const m=L.marker(geo[id],{title:name,keyboard:true,icon:L.divIcon({className:'marker',iconSize:[29,29],iconAnchor:[14,14],html:'<span class="poi'+(numbers.length>2?' multiple':'')+'">'+numbers.join('/')+'</span><span class="maplabel">'+caption+'</span>'})});
+  const m=L.marker(geo[id],{title:name,keyboard:true,icon:L.divIcon({className:'marker',iconSize:[29,29],iconAnchor:[14,14],html:'<span class="poi">'+numbers.join('/')+'</span><span class="maplabel">'+caption+'</span>'})});
   m.on('click',()=>openStop(id===list[active]?.[0]?active:first));m.addTo(group);markers.push(m);
  });
  fit();selectStop(plan().focus);
@@ -187,6 +195,10 @@ function gallery(p,long=false){
     return scenery[p.id]?link(sources[p.id],'<img loading="lazy" alt="'+p.short+'" src="'+scenery[p.id]+'"><span>'+caption+' ↗</span>','remote'):'';
   }
   const shared=p.ref===2;
+  if(p.id==='fuwan'&&!long){
+    return '<div class="imgtitle"><span>'+photoCredit(p)+'</span>'+
+      button('data-detail="fuwan"','看原帖组图和走法 ›','sharedLink')+'</div>';
+  }
   if(shared&&!long){
     const first=plan().list.find(([id])=>places[id].ref===2);
     if(first&&first[0]!==p.id)return button('data-group="hong"','与'+places[first[0]].short+'共用照片，查看三个地点 ›','sharedLink');
@@ -222,7 +234,7 @@ function legTo(i,drive){
   const dist=km<1?Math.round(km*1000)+' 米':km+' 公里';
   const lunch=plan().lunch&&prev==='lan'&&id==='mu'
     ?'<div class="break"><b>'+plan().lunch+'　午饭</b><br>'+eatLink('village')+
-      '<p>小湾村 75 号。'+plan().lunch.slice(-5)+'–15:20 休息、补妆、换婚纱。</p></div>':'';
+      '<p>小湾村 75 号。'+plan().lunch.slice(-5)+'–15:20 在小湾村自由活动。</p></div>':'';
   return lunch+'<div class="leg">'+car+'<span>'+(lunch?'从阑珊宿约 ':'')+dist+' · '+drive+' 分钟</span>'+route+'</div>';
 }
 function lakeLunch(){
@@ -243,7 +255,7 @@ function showStep([id,t,drive,detail,optional],i){
   const photos=estimate?'':p.pics.length===1?
     '<div class="peek">'+button('data-photo="'+id+',0"','<img src="'+src(p,p.pics[0][0])+'" alt="'+p.short+'"><span>'+(p.credit?'':'原帖图 '+p.pics[0][0]+' · ')+p.pics[0][1]+' ↗</span>')+'</div>':gallery(p);
   const meal=id==='lu'?lakeLunch():'';
-  const shortcut=plan().garden!=null&&id==='base'&&i===3?gardenChoice():'';
+  const shortcut=plan().garden!=null&&id==='lu'?gardenChoice():'';
   return legTo(i,drive)+meal+'<article class="step" id="stop'+i+'">'+marker+head+'<p>'+detail+'</p>'+destination+photos+(estimate?'':actions(p))+(isRestaurant(id)?switchRestaurantButton():'')+shortcut+'</article>';
 }
 const times=['','',departureFlight,''];
@@ -280,6 +292,7 @@ function render(){
   $('#days').innerHTML=days.map((v,j)=>button('data-day="'+j+'" aria-pressed="'+(day===j)+'" aria-label="'+v.date+' '+v.week+' '+v.name+'"',
     '<b>'+v.date+'</b><span>'+v.week+'</span>',j===day?'on':'')).join('');
   $('#title').textContent=d.name;
+  $('#lakeMap').hidden=day!==0;
   if(day!==2)$('#intro').textContent=p.note;
   $('#plans').hidden=d.plans.length<2;
   $('#plans').innerHTML=d.plans.map((v,i)=>{
@@ -295,10 +308,10 @@ function render(){
     lo+=a;hi+=b;
   });
   const duration=n=>n>=60?Math.floor(n/60)+'小时'+(n%60?n%60+'分':''):n+'分';
-  $('#totals').textContent='约 '+Math.round(km)+' 公里 · '+duration(lo)+'–'+duration(hi);
+  $('#totals').dataset.overview='约 '+Math.round(km)+' 公里 <span>'+duration(lo)+'–'+duration(hi)+'</span>';
   $('#mapstops').innerHTML=p.list.map(([id,t],i)=>{
     const start=t.match(/^[0-9]{2}:[0-9]{2}/)?.[0]||(id==='air'?'按航班':t);
-    const label=id==='lu'?'大枯树':id==='base'&&i===3&&p.garden!=null?'回房换装':
+    const label=id==='lu'?'大枯树':id==='base'&&day===0?(i===2?'入住化妆':'回酒店'):
       stopName(i).replace('阑珊宿花园','阑珊宿').replace('酒店','').replace('MU · ','');
     const meal=id==='lu'?button('data-lake-meal="'+i+'"','<span>'+p.lunchAtLake.slice(0,5)+'</span><b>禄充午饭</b>'):'';
     return meal+button('data-stop="'+i+'" aria-label="第'+(i+1)+'站 '+stopName(i)+' '+start+'"',
@@ -390,7 +403,7 @@ function nearby(keyword,city='昆明市'){
 const dining={
   cheng:['澄宴中餐厅','宝麗湾酒店内。提前问收餐时间。','抚仙湖宝麗湾酒店 澄宴中餐厅'],
   village:['同尘院全湖景餐厅（小湾店）','小湾村 75 号。铜锅洋芋饭要问当天有没有。'],
-  mu:['MU · 目咖啡','小湾村豹子洞。拍婚纱前先问收费和换衣地点。','MU·目咖啡'],
+  mu:['MU · 目咖啡','小湾村豹子洞。拍婚纱前先问收费和预约规则。','MU·目咖啡'],
   beef:['菜市场三帽牛肉米线','澄江，店名和摊位待核实。原帖写三帽 19 元、红烧 9 元。',null],
   lotus:['荷花小院土菜馆','南岸路居镇洪家营路口。洋芋饭、白斩鸡、炒黄鳝。只在走南岸时考虑。','路居镇 荷花小院土菜馆'],
   sunset:['阑珊咖啡','店址待核实，和阑珊宿花园分开记。',null],
@@ -437,7 +450,7 @@ function mealPlan(all=false){
       group('抚仙湖',...lakeFood)+group('昆明',...cityFood);
   }else if(day===0){
     rows=group(plan().list[1][1]+'　昆明午饭',selectedRestaurant())+switchRestaurantButton()+
-      group('19:00　抚仙湖晚饭','cheng');
+      group('19:15　抚仙湖晚饭','cheng');
   }else if(day===1){
     const at=id=>plan().list.find(([key])=>key===id)?.[1].slice(0,5);
     const lan=at('lan')?section(at('lan')+'　花园咖啡店',row(button('data-detail="lan"','阑珊宿花园 ›','sharedLink'),'小红书',link(orig(8),'原帖 ↗'))):'';
@@ -484,15 +497,17 @@ window.onhashchange=()=>{
   if(location.hash.startsWith('#day'))deep();
   else showSection(location.hash);
 };
-$('#overview').onclick=fit;
+$('#overview').onclick=()=>fit();
+$('#lakeMap').onclick=()=>{selectStop(3);fit(true)};
 $('#next').onclick=()=>{if(day<3)switchDay(day+1);else showSection('#atlas')};
 function toggleGarden(){
   const index=days[day].plans.findIndex(v=>v.garden===!plan().garden);
   if(index<0)return;
   switchDay(day,index);
-  selectStop(3);
-  $('#stop3').scrollIntoView({block:'center'});
-  $('#stop3 [data-garden]').focus({preventScroll:true});
+  const tree=plan().list.findIndex(([id])=>id==='lu');
+  selectStop(tree);
+  $('#stop'+tree).scrollIntoView({block:'center'});
+  $('[data-garden]').focus({preventScroll:true});
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;

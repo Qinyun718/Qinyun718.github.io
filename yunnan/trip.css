@@ -59,6 +59,8 @@ nav { gap:25px; font-size:15px; font-weight:550 }
 .maptop strong,.maptop .outline { white-space:nowrap }
 .maptop { gap:12px; padding:12px 18px }
 #totals { color:var(--muted); font-size:14px }
+#totals span { display:inline-block; white-space:nowrap; margin-left:4px }
+#lakeMap[aria-pressed=true] { background:var(--deep); color:white }
 .outline { margin-left:auto; border:1px solid #cbd9d2; border-radius:7px; padding:5px 13px; font-size:14px; color:var(--deep) }
 #map { height:clamp(340px,48vh,518px); background:#e8efe6; isolation:isolate; font-family:inherit }
 .region-map { position:absolute; top:0; left:0; pointer-events:none }
@@ -374,9 +376,16 @@ dialog::backdrop { background:#10292199; backdrop-filter:blur(4px) }
   .outline { padding-inline:6px }
 }
 
-.poi.multiple { width:42px; margin-left:-6px; border-radius:16px; font-size:11px }
-.poi.multiple+.maplabel:not(.up,.down,.left) { left:40px }
-.poi.multiple+.maplabel.left { right:40px }
+#lakeMap:not([hidden])+#overview { margin-left:0 }
+@media (max-width:460px), (min-width:801px) and (max-width:960px) {
+  .maptop:has(#lakeMap:not([hidden])) { flex-wrap:wrap; gap:6px }
+  .maptop:has(#lakeMap:not([hidden])) #totals { flex:1; font-size:13px; line-height:1.4 }
+  .maptop:has(#lakeMap:not([hidden])) #totals span { display:block; margin:0 }
+  .maptop:has(#lakeMap:not([hidden])) .outline { padding-inline:7px; font-size:13px }
+}
+@media (max-width:360px) {
+  .maptop:has(#lakeMap:not([hidden])) strong { display:none }
+}
 .lakeLunch { margin-top:0; margin-bottom:20px }
 [data-garden] { margin-top:8px; font-size:14px }
 #mapstops:has(button:nth-child(7)) { display:grid; grid-template-columns:repeat(4,1fr); row-gap:12px }
