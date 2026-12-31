@@ -16,6 +16,14 @@ const places = {};
 function place(id,short,nav,region,light,walk,shot,tip,ref=0,pics=[]){
   places[id] = {id,short,nav,region,light,walk,shot,tip,ref,pics};
 }
+sources.yin='https://you.ctrip.com/food/29/15645027.html';
+sources.ai='https://you.ctrip.com/food/29/4926029.html';
+place('yin','银生食府','普洱银生食府（艺术剧院店）','昆明 · 五华区','13:25–14:25',
+  '东风西路 132 号，省艺术剧院旁。','花生汤米干、思茅小炒鸡',
+  '来自餐厅截图。土鸡汤米干也在菜单里，元旦到店前确认营业时间。');
+place('ai','蔼若春','蔼若春（同仁街步行街店）','昆明 · 五华区','13:25–14:25',
+  '同仁街 47 号，金碧公园旁。','辣香牛干巴、铜锅牛肝菌土豆炒饭',
+  '来自旧攻略。携程标作金碧公园店，高德搜同仁街步行街店。元旦到店前确认营业时间。');
 place('air','长水机场','昆明长水国际机场 T1 航站楼','昆明 · 官渡','以机票为准',
   '接机看航班到达口。取车、还车按租车订单上的门店地址走。','',
   '如需门店接驳，另留 30–45 分钟。');
