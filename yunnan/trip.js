@@ -24,31 +24,37 @@ document.addEventListener('error',e=>{
 const addOns=[[['fuwan','yue','lao'],['lu','yue']],[['s','ying','fuwan'],['s','yue','ying','fuwan'],['lan','mu']],[['yi','yang','chun','central','shuang','hai'],['yang','chun','central','shuang','hai'],['dou','yi','yang']],[['news','yang','hai'],['cui','hai']]];
 let day=0,plans=[0,0,0,0],active=0,album,frame,markers=[],routes=[],pins=[],dd=0;
 const plan=()=>days[day].plans[plans[day]];
-const lunchOptions=['yin','ai'];
-const isRestaurant=id=>id==='jun'||id==='jiao'||lunchOptions.includes(id);
+const lunches={
+  0:{key:'lunch',ids:['jiao','jun'],make:arrivalPlans},
+  2:{key:'day3Lunch',ids:['yin','ai'],make:sendOffPlans}
+};
+const isRestaurant=id=>Object.values(lunches).some(menu=>menu.ids.includes(id));
 const restaurantIndex=()=>plan().list.findIndex(([id])=>isRestaurant(id));
 const selectedRestaurant=()=>plan().list[restaurantIndex()][0];
-const otherRestaurant=()=>lunchOptions.find(id=>id!==selectedRestaurant());
-// 旧链接选过的餐厅随聚餐一起移到午饭。
+const otherRestaurant=()=>lunches[day].ids.find(id=>id!==selectedRestaurant());
 const params=new URLSearchParams(location.search);
-const savedLunch=params.get('day3Lunch')||params.get('dinner');
-if(lunchOptions.includes(savedLunch))days[2].plans=sendOffPlans(savedLunch);
+for(const [index,menu] of Object.entries(lunches)){
+  // 旧链接的 3 号晚餐改为送机前午饭。
+  const choice=params.get(menu.key)||(index==='2'?params.get('dinner'):null);
+  if(menu.ids.includes(choice))days[index].plans=menu.make(choice);
+}
 function switchRestaurantButton(){
   const other=otherRestaurant();
-  return button('data-restaurant="'+other+'"','午饭换成'+places[other].short+' ›','sharedLink');
+  const label=other==='jun'?'改去菌哥火锅（云大西路店）':'午饭换成'+places[other].short;
+  return button('data-restaurant="'+other+'"',label+' ›','sharedLink');
 }
 function changeRestaurant(el,id){
-  if(day!==2||!lunchOptions.includes(id))return;
+  const menu=lunches[day];
+  if(!menu?.ids.includes(id))return;
   const index=restaurantIndex();
   const target=el.closest('#food')?'#food':'#stop'+index;
   const top=$(target).getBoundingClientRect().top;
   const open=$$('.fold[open]');
-  days[2].plans=sendOffPlans(id);
+  days[day].plans=menu.make(id);
   const url=new URL(location.href);
-  url.searchParams.delete('dinner');
-  url.searchParams.delete('lunch');
-  if(id===lunchOptions[0])url.searchParams.delete('day3Lunch');
-  else url.searchParams.set('day3Lunch',id);
+  if(day===2)url.searchParams.delete('dinner');
+  if(id===menu.ids[0])url.searchParams.delete(menu.key);
+  else url.searchParams.set(menu.key,id);
   history.replaceState(null,'',url);
   render();
   selectStop(index);
@@ -168,7 +174,7 @@ function plot(){
  pins.forEach(id=>{
   const first=list.findIndex(v=>v[0]===id);
   const numbers=list.flatMap((v,i)=>v[0]===id?[i+1]:[]);
-  const name=cityEstimate(first)?'翠湖（估算）':places[id].short;
+  const name=cityEstimate(first)?'翠湖（估算）':id==='jiao'?'小西门（估算）':places[id].short;
   const caption=cityEstimate(first)&&day===2?'住宿':name;
   const m=L.marker(geo[id],{title:name,keyboard:true,icon:L.divIcon({className:'marker',iconSize:[29,29],iconAnchor:[14,14],html:'<span class="poi">'+numbers.join('/')+'</span><span class="maplabel">'+caption+'</span>'})});
   m.on('click',()=>openStop(id===list[active]?.[0]?active:first));m.addTo(group);markers.push(m);
@@ -211,8 +217,10 @@ function legTo(i,drive){
   if(!i)return '';
   const prev=plan().list[i-1][0],id=plan().list[i][0];
   const km=roads[prev+'_'+id][0];
-  const route=cityEstimate(i)||cityEstimate(i-1)?'<span>按翠湖估算</span>':link(segment(prev,id),'高德路线 ↗');
-  const dist=km<1?Math.round(km*1000)+' 米':km+' 公里';
+  const xiaoximen=prev==='jiao'||id==='jiao';
+  const route=cityEstimate(i)||cityEstimate(i-1)?'<span>按翠湖估算</span>':
+    xiaoximen?'<span>按小西门估算</span>':link(segment(prev,id),'高德路线 ↗');
+  const dist=xiaoximen?'约 '+Math.round(km)+' 公里':km<1?Math.round(km*1000)+' 米':km+' 公里';
   const lunch=prev==='lan'&&id==='mu'
     ?'<div class="break"><b>'+plan().lunch+'　午饭</b><br>'+eatLink('village')+
       '<p>小湾村 75 号。'+plan().lunch.slice(-5)+'–15:20 休息、补妆、换婚纱。</p></div>':'';
@@ -229,7 +237,7 @@ function showStep([id,t,drive,detail,optional],i){
   const photos=estimate?'':p.pics.length===1?
     '<div class="peek">'+button('data-photo="'+id+',0"','<img src="'+src(p,p.pics[0][0])+'" alt="'+p.short+'"><span>'+(p.credit?'':'原帖图 '+p.pics[0][0]+' · ')+p.pics[0][1]+' ↗</span>')+'</div>':gallery(p);
   const meal=day===1&&id==='lu'?button('data-lunch','午饭选项 ›','sharedLink'):'';
-  return legTo(i,drive)+'<article class="step" id="stop'+i+'">'+marker+head+'<p>'+detail+'</p>'+meal+destination+photos+(estimate?'':actions(p))+(lunchOptions.includes(id)?switchRestaurantButton():'')+'</article>';
+  return legTo(i,drive)+'<article class="step" id="stop'+i+'">'+marker+head+'<p>'+detail+'</p>'+meal+destination+photos+(estimate?'':actions(p))+(isRestaurant(id)?switchRestaurantButton():'')+'</article>';
 }
 const times=['','',departureFlight,''];
 function flight(){
@@ -369,7 +377,7 @@ const dining={
   yin:[places.yin.nav,places.yin.walk+'土鸡汤米干、'+places.yin.shot+'。'],
   ai:[places.ai.nav,places.ai.walk+places.ai.shot+'。'],
   bbq:['会丰烧烤','烤肉、小块烤豆腐。分店还没选。','会丰烧烤'],
-  mushroom:['野生菌火锅','群里分享的店在大理。1 号的昆明店是另外查的。',null],
+  mushroom:['野生菌火锅','群里分享的店在大理。昆明的菌哥火锅是另查的备选。',null],
   jiao:[places.jiao.nav,places.jiao.shot+'。旧址在东风西路 221 号，地址和元旦午市待确认。'],
   kong:['孔大麻麻鸡（南亚店）','滇池路南亚风情园。麻麻鸡、木姜子洋芋、鸡汤米干。截图标 07:30–13:00，约 19 元/人。'],
   zozo:['ZozoLab 咖啡','普罗旺斯、面包 Dirty。店名来自饮品卡，地址待核实。',null]
@@ -411,8 +419,11 @@ function mealPlan(all=false){
     rows='<p class="foodNote">旧攻略 10 条，餐厅截图 3 家。</p>'+
       group('抚仙湖',...lakeFood)+group('昆明',...cityFood);
   }else if(day===0){
-    rows=section(places.jun.light+'　昆明午饭',
-      row(link(nav('jun'),places.jun.nav+' ↗'),'另查的店',places.jun.walk+places.jun.tip+' '+link(sources.jun,'菜单 ↗')))+
+    const id=selectedRestaurant();
+    const time=places[id].light+'　昆明午饭';
+    const lunch=id==='jiao'?group(time,id):section(time,
+      row(link(nav('jun'),places.jun.nav+' ↗'),'另查的店',places.jun.walk+places.jun.tip+' '+link(sources.jun,'菜单 ↗')));
+    rows=lunch+switchRestaurantButton()+
       group((alt?'18:30':'19:00')+'　抚仙湖晚饭','cheng');
   }else if(day===1){
     if(plan().lunch){
@@ -427,7 +438,9 @@ function mealPlan(all=false){
       group('午饭备选',otherRestaurant())+switchRestaurantButton()+
       group('留昆明的人可选 · 宵夜','bbq');
   }else{
-    rows=group('11:20　午饭 · 小西门','jiao');
+    rows=days[0].plans[0].list.some(([id])=>id==='jiao')
+      ?section('11:20　午饭',row(link(nearby('翠湖公园南门 餐厅','昆明市'),'翠湖南门附近 ↗'),'未选店'))
+      :group('11:20　午饭 · 小西门','jiao');
     rows+=group('住在滇池路附近再选','kong')+group('咖啡备选','zozo');
   }
   return '<div class="foodtabs" role="group" aria-label="餐厅范围">'+filters+'</div>'+rows;
