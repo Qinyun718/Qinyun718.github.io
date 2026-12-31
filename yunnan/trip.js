@@ -23,7 +23,7 @@ document.addEventListener('error',e=>{
  if(img.closest('#pic'))$('#pic').textContent='图片未加载，可点下方链接查看。';},true);
 const addOns=[
   [[]],
-  [[],['lan','mu'],['hong','lu'],['hong','yue','lu'],['lan']],
+  [[],['lan','mu'],['hong','lu'],['hong','yue','lu'],['lan'],[],['lan']],
   [['yi','yang','chun','central','shuang','hai'],['yang','chun','central','shuang','hai'],['dou','yi','yang']],
   [['news','yang','hai'],['cui','hai']]
 ];
@@ -296,8 +296,8 @@ function render(){
   if(day!==2)$('#intro').textContent=p.note;
   $('#plans').hidden=d.plans.length<2;
   $('#plans').innerHTML=d.plans.map((v,i)=>{
-    if(v.garden===false)return '';
-    const chosen=v===p||(p.garden===false&&v.garden===true);
+    if(v.garden===false||v.beach==='hong')return '';
+    const chosen=v===p||Boolean(p.beach&&v.beach);
     return button('data-variant="'+i+'" aria-pressed="'+chosen+'"',v.name,chosen?'on':'');
   }).join('');
   let km=0,lo=0,hi=0;
@@ -322,10 +322,13 @@ function render(){
   $$('.fold').forEach(el=>el.open=false);
   $('.timer').hidden=day<2;
   $('#flight').value=times[day];flight();
-  const extra=addOns[day][plans[day]];
+  const extra=[...addOns[day][plans[day]]];
+  const alternate=p.beach?(p.beach==='yue'?'hong':'yue'):null;
+  if(alternate)extra.unshift(alternate);
   $('#options').hidden=!extra.length;
   $('#options small').textContent=extra.length+' 处';
-  $('#extra').innerHTML=extra.map(id=>button('data-detail="'+id+'"',places[id].short)).join('');
+  $('#extra').innerHTML=extra.map(id=>button('data-detail="'+id+'"',places[id].short)).join('')+
+    (alternate?button('data-beach','上午换成'+places[alternate].short+' ›','sharedLink'):'');
   $('#next').textContent=day===3?'查看全部机位 ↓':days[day+1].date+'　'+days[day+1].name+'　›';
   plot();
 }
@@ -335,13 +338,16 @@ function openPlace(id,compare=false){
   $('#detailTitle').textContent=isRestaurant(id)?'餐厅详情':id==='base'?'住宿':id==='air'?'机场':'机位详情';
   const p=places[id],item=(t,v)=>v?'<div class="info"><b>'+t+'</b><p>'+v+'</p></div>':'';
   const when=days.flatMap((d,i)=>d.plans.flatMap((v,j)=>{
-    if(v.garden!=null&&v.garden!==(plan().garden??true))return [];
+    if(v.beach){
+      const beach=['yue','hong'].includes(id)?id:(plan().beach||'yue');
+      if(v.beach!==beach||v.garden!==(plan().garden??true))return [];
+    }
     const stop=v.list.findIndex(([key],k)=>key===id && !(id==='cui'&&(i===2||k===0)));
     if(stop<0)return [];
-    return [button('data-jump="'+i+','+j+','+stop+'"',d.date+' · '+v.name,'soft')];
+    return [button('data-jump="'+i+','+j+','+stop+'"',d.date+' · '+(v.beach?places[v.beach].short+'＋禄充':v.name),'soft')];
   }));
   const planned=plan().list.find(([key])=>key===id);
-  const photoTime=planned&&(isRestaurant(id)||p.ref)?planned[1]:p.light;
+  const photoTime=planned&&(isRestaurant(id)||p.ref||id==='yue')?planned[1]:p.light;
   const origin=p.ref||isRestaurant(id)||['base','air'].includes(id)?'':id==='dou'?' · 群里指定':' · 旧攻略';
   $('#detailBody').innerHTML=back+'<small>'+p.region+origin+'</small><h2>'+p.short+'</h2>'+
     '<p class="detailTime">'+(id==='air'?'':isRestaurant(id)?'昆明午饭　':id==='base'?'看晚霞　':'建议拍摄　')+photoTime+'</p>'+
@@ -472,7 +478,7 @@ function switchDay(i,j,write=true){
  window.scrollTo(0,0);
 }
 function deep(){
- const m=location.hash.match(/^#day([1-4])(-[bcde])?$/);
+ const m=location.hash.match(/^#day([1-4])(-[b-g])?$/);
  if(!m)return render();
  const i=Number(m[1])-1;
  const j=days[i].plans.findIndex((p,n)=>routeSuffix(p,n)===(m[2]||''));
@@ -500,10 +506,19 @@ window.onhashchange=()=>{
 $('#overview').onclick=()=>fit();
 $('#lakeMap').onclick=()=>{selectStop(3);fit(true)};
 $('#next').onclick=()=>{if(day<3)switchDay(day+1);else showSection('#atlas')};
-function toggleGarden(){
-  const index=days[day].plans.findIndex(v=>v.garden===!plan().garden);
+function toggleStop(option){
+  const p=plan();
+  if(!p.beach)return;
+  const index=days[day].plans.findIndex(v=>v.beach&&(option==='beach'
+    ?v.beach!==p.beach&&v.garden===p.garden
+    :v.beach===p.beach&&v.garden!==p.garden));
   if(index<0)return;
   switchDay(day,index);
+  if(option==='beach'){
+    selectStop(1);
+    $('#mapstops [data-stop="1"]').focus({preventScroll:true});
+    return;
+  }
   const tree=plan().list.findIndex(([id])=>id==='lu');
   selectStop(tree);
   $('#stop'+tree).scrollIntoView({block:'center'});
@@ -514,7 +529,8 @@ document.addEventListener('click',async e=>{
  if(b.classList.contains('close'))return b.closest('dialog').close();
  if(d.day!=null)return switchDay(+d.day);
  if(d.variant!=null)return switchDay(day,+d.variant);
- if(d.garden!=null)return toggleGarden();
+ if(d.garden!=null)return toggleStop('garden');
+ if(d.beach!=null)return toggleStop('beach');
  if(d.jump){
    const [i,j,idx]=d.jump.split(',');
    $('#detail').close();switchDay(+i,+j);

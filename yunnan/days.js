@@ -19,17 +19,19 @@ const backToHotel=['base','18:55 左右','15–25','回酒店，19:00 在澄宴�
 const redBeach='往红山咀方向走约 500 米找冬樱，往返步行留 20 分钟。花少或到得晚就直接去禄充。';
 const deadTree='从波息湾停车场往湖边走，对照图 3 找大枯树。先拍树和湖的全景，再拍人像，避开脸上的枝影。榕树有人排队就去旁边的石滩拍倒影。';
 
-// 1 月 2 日先西岸后东岸。禄充沿北岸直达小湾村。
-function treeAndVillage(withGarden){
+// 1 月 2 日。月亮湾和红沙滩二选一，午饭后从禄充直接去小湾村。
+function treeAndVillage(withGarden,beach='yue'){
+  const moon=beach==='yue';
   return {
-    name:'大枯树＋小湾村',suffix:withGarden?'':'-e',focus:2,
+    name:'大枯树＋小湾村',suffix:moon?(withGarden?'':'-e'):(withGarden?'-f':'-g'),focus:2,beach,
     garden:withGarden,
-    note:'上午红沙滩，13:30 拍禄充波息湾的大枯树。沿北岸直接去小湾村，'+(withGarden?'先拍阑珊宿，再去目咖啡。':'在目咖啡拍到日落。'),
+    note:(moon?'上午去月亮湾拍白沙滩和棕榈树。':'上午改去红沙滩拍冬樱。')+'13:30 拍禄充波息湾的大枯树，接着去小湾村。'+(withGarden?'先拍阑珊宿，再去目咖啡。':'在目咖啡拍到日落。'),
     lunchAtLake:'12:00–13:00',
     list:[
       ['base','09:55 出发','','带上当天要用的衣服、手捧花和平底鞋，沿北岸往西开。'],
-      ['hong','10:30–11:30','25–35',redBeach,'看花况'],
-      ['lu','13:30–14:50','20–30',deadTree+'15:00 前回到车上，直接去小湾村。'],
+      moon?['yue','10:10–11:15','10–15','导航到环湖北路 8 号。进园往南走到白沙滩，从两棵棕榈树之间拍人沿水边走。11:05 往停车场走，11:15 出发去禄充。','白沙滩']
+          :['hong','10:30–11:30','25–35',redBeach,'备选'],
+      ['lu','13:30–14:50',moon?'35–45':'20–30',deadTree+'15:00 前回到车上，直接去小湾村。'],
       ...(withGarden?[['lan','15:50–16:40','35–50',garden+'如果停车要等，就直接去目咖啡。','可跳过']]:[]),
       ['mu',withGarden?'16:50–18:30':'15:50–18:30',withGarden?'3–5':'35–50',
         '先拍单拱窗、连拱和石阶，17:30 去露台拍合照和日落。提前问店里能否穿婚纱拍照。'],
@@ -40,8 +42,8 @@ function treeAndVillage(withGarden){
 // 保留旧的小湾村链接。
 function smallBay(beach){
   return {
-    name:beach?'月亮湾＋小湾村':'只去小湾村',suffix:beach?'-d':'-c',focus:1,
-    note:'只走东岸，不去禄充。午饭后在小湾村逛逛，15:30 去目咖啡。',
+    name:beach?'跳过禄充':'只去小湾村',suffix:beach?'-d':'-c',focus:1,
+    note:(beach?'上午去月亮湾和阑珊宿。':'上午在阑珊宿拍花园。')+'午饭后在小湾村逛逛，15:30 去目咖啡。',
     lunch:beach?'12:30–13:25':'12:15–13:15',
     list:[
       ['base','10:30 出发','','带上当天要用的衣服、手捧花和平底鞋。'],
@@ -109,7 +111,9 @@ const days = [
       },
       smallBay(true),
       smallBay(false),
-      treeAndVillage(false)
+      treeAndVillage(false),
+      treeAndVillage(true,'hong'),
+      treeAndVillage(false,'hong')
     ]
   },
   {
