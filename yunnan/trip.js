@@ -21,7 +21,7 @@ document.addEventListener('error',e=>{
  img.hidden=true;
  if(img.closest('.photo'))img.closest('.photo').hidden=true;
  if(img.closest('#pic'))$('#pic').textContent='图片未加载，可点下方链接查看。';},true);
-const addOns=[[['fuwan','yue','lao'],['lu','yue']],[['s','yue','ying','fuwan'],['lan','mu']],[['yang','chun','central','shuang','hai'],['dou','yi','yang']],[['news','yang','hai'],['cui','hai']]];
+const addOns=[[['fuwan','yue','lao'],['lu','yue']],[['s','ying','fuwan'],['s','yue','ying','fuwan'],['lan','mu']],[['yang','chun','central','shuang','hai'],['dou','yi','yang']],[['news','yang','hai'],['cui','hai']]];
 let day=0,plans=[0,0,0,0],active=0,album,frame,markers=[],routes=[],pins=[],dd=0;
 const plan=()=>days[day].plans[plans[day]];
 // 翠湖只用于市区住宿的里程估算，不能把它当成酒店导航。
@@ -62,7 +62,10 @@ function fit(){
  const viewport=map.getSize();
  const min=Math.max(8.5,Math.ceil(4*Math.log2(Math.max(viewport.x/2.35,viewport.y/2.06)*360/256))/4);
  map.setMinZoom(min);
- map.fitBounds(L.latLngBounds(all),{padding:[viewport.x<420?32:55,viewport.y<365?33:46],maxZoom:14,animate:false});
+ // 手机底部留出比例尺和署名的位置，避免最南端的地名被隐藏。
+ const padx=viewport.x<420?32:55;
+ const short=viewport.y<365;
+ map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[padx,short?24:46],paddingBottomRight:[padx,short?48:46],maxZoom:14,animate:false});
  labels();
 }
 function labels(){
@@ -141,7 +144,8 @@ function plot(){
 }
 function gallery(p,long=false){
   if(!p.pics.length){
-    return scenery[p.id]?link(sources[p.id],'<img loading="lazy" alt="'+p.short+'" src="'+scenery[p.id]+'"><span>携程景点图 ↗</span>','remote'):'';
+    const caption=p.id==='yue'?'月亮湾白沙滩 · 携程 YoYo_7F0G4X0Q':'携程景点图';
+    return scenery[p.id]?link(sources[p.id],'<img loading="lazy" alt="'+p.short+'" src="'+scenery[p.id]+'"><span>'+caption+' ↗</span>','remote'):'';
   }
   const shared=p.ref===2;
   if(shared&&!long){
@@ -177,7 +181,8 @@ function legTo(i,drive){
   const route=cityEstimate(i)||cityEstimate(i-1)?'<span>按翠湖估算</span>':link(segment(prev,id),'高德路线 ↗');
   const dist=km<1?Math.round(km*1000)+' 米':km+' 公里';
   const lunch=prev==='lan'&&id==='mu'
-    ?'<div class="break"><b>12:15　午饭</b>　'+eatLink('village')+'<p>小湾村 75 号，饭后休息、换装。</p></div>':'';
+    ?'<div class="break"><b>'+plan().lunch+'　午饭</b><br>'+eatLink('village')+
+      '<p>小湾村 75 号。'+plan().lunch.slice(-5)+'–15:20 休息、补妆、换婚纱。</p></div>':'';
   return lunch+'<div class="leg">'+car+'<span>'+(lunch?'从阑珊宿约 ':'')+dist+' · '+drive+' 分钟</span>'+route+'</div>';
 }
 function showStep([id,t,drive,detail,optional],i){
@@ -190,7 +195,9 @@ function showStep([id,t,drive,detail,optional],i){
     button('data-zoom="'+i+'" aria-label="地图定位 '+p.nav+'"',pin+p.nav,'dest');
   const photos=estimate?'':p.pics.length===1?
     '<div class="peek">'+button('data-photo="'+id+',0"','<img src="'+src(p,p.pics[0][0])+'" alt="'+p.short+'"><span>'+(p.credit?'':'原帖图 '+p.pics[0][0]+' · ')+p.pics[0][1]+' ↗</span>')+'</div>':gallery(p);
-  return legTo(i,drive)+'<article class="step" id="stop'+i+'">'+marker+head+'<p>'+detail+'</p>'+destination+photos+(estimate?'':actions(p))+'</article>';
+  const meal=id==='lu'||id==='lao'||id==='dou'||id==='hai'?
+    button('data-lunch','午饭选项 ›','sharedLink'):'';
+  return legTo(i,drive)+'<article class="step" id="stop'+i+'">'+marker+head+'<p>'+detail+'</p>'+meal+destination+photos+(estimate?'':actions(p))+'</article>';
 }
 const times=['','','19:00',''];
 function flight(){
@@ -230,7 +237,7 @@ function render(){
   $('#mapstops').innerHTML=p.list.map(([id,t],i)=>{
     const start=t.match(/^[0-9]{2}:[0-9]{2}/)?.[0]||'按航班';
     return button('data-stop="'+i+'" aria-label="第'+(i+1)+'站 '+stopName(i)+' '+start+'"',
-      '<span>'+start+'</span><b>'+stopName(i).replace(' · 波息湾','').replace('酒店','').replace('MU · ','')+'</b>');
+      '<span>'+start+'</span><b>'+stopName(i).replace('阑珊宿花园','阑珊宿').replace(' · 波息湾','').replace('酒店','').replace('MU · ','')+'</b>');
   }).join('');
   $('#timeline').innerHTML=p.list.map(showStep).join('');
   $('#meals').innerHTML=mealPlan();
@@ -316,11 +323,11 @@ const dining={
   mu:['MU · 目咖啡','小湾村豹子洞。拍婚纱前先问收费和换衣地点。','MU·目咖啡'],
   beef:['菜市场三帽牛肉米线','澄江，店名和摊位待核实。原帖写三帽 19 元、红烧 9 元。',null],
   lotus:['荷花小院土菜馆','南岸路居镇洪家营路口。洋芋饭、白斩鸡、炒黄鳝。只在走南岸时考虑。','路居镇 荷花小院土菜馆'],
-  sunset:['阑珊咖啡','旧攻略里的日落咖啡店，店址待核实，和阑珊宿花园分开记。',null],
+  sunset:['阑珊咖啡','店址待核实，和阑珊宿花园分开记。',null],
   yin:['银生食府（普洱菜·艺术剧院店）','东风西路 132 号，省艺术剧院旁。土鸡汤米干、花生汤米干。','普洱银生食府 艺术剧院店'],
   ai:['蔼若春（同仁街步行街店）','金碧公园金祥苑 1、2 号。牛干巴、铜锅饭。'],
   bbq:['会丰烧烤','烤肉、小块烤豆腐。分店还没选。','会丰烧烤'],
-  mushroom:['野生菌火锅','只记了菜品，昆明门店待选。',null],
+  mushroom:['野生菌火锅','群里分享的店在大理，昆明还没选店。',null],
   jiao:['阿娇魏道（小西门店）','景东细米线、紫米干、花生汤米干。旧店址在东风西路 221 号，按店名确认。'],
   kong:['孔大麻麻鸡（南亚店）','滇池路南亚风情园。麻麻鸡、木姜子洋芋、鸡汤米干。截图标 07:30–13:00，约 19 元/人。'],
   zozo:['ZozoLab 咖啡','普罗旺斯、面包 Dirty。店名来自饮品卡，地址待核实。',null]
@@ -333,29 +340,52 @@ function eatLink(id){
   const city=id==='lotus'?'玉溪市':lakeFood.includes(id)?'澄江市':'昆明市';
   return link(nearby(query,city),name+(id==='bbq'?' · 搜分店':'')+' ↗');
 }
+// 只标能从原资料追溯的出处。就近搜店和额外查到的店不计入原来的 13 条。
+const foodSource={
+  cheng:'旧攻略 · 酒店内备选', village:'旧攻略 · 小湾村午饭', mu:'旧攻略 · 小红书',
+  beef:'旧攻略 · 群友分享', lotus:'旧攻略 · 小红书', sunset:'旧攻略',
+  yin:'餐厅截图', ai:'旧攻略', bbq:'旧攻略 · 群友分享', mushroom:'旧攻略 · 群友分享',
+  jiao:'餐厅截图', kong:'餐厅截图', zozo:'旧攻略 · 饮品卡'
+};
 function mealPlan(all=false){
   const alt=plans[day]===1;
   const filters=button('data-menu="day" aria-pressed="'+!all+'"',days[day].date,all?'':'on')+
-    button('data-menu="all" aria-pressed="'+all+'"','全部收藏 '+Object.keys(dining).length,all?'on':'');
-  const group=(label,...ids)=>'<section class="meal"><h4>'+label+'</h4>'+ids.map(id=>{
-    const more=id==='lotus'?link(orig(7),'原帖 ↗'):id==='village'?link('https://you.ctrip.com/food/0/78512961.html','菜单 ↗'):
+    button('data-menu="all" aria-pressed="'+all+'"','全部记录 '+Object.keys(dining).length,all?'on':'');
+  const row=(name,source,detail='',id='')=>'<div class="eat"'+(id?' data-eat="'+id+'"':'')+'>'+
+    '<div class="eatName">'+name+'<small>'+source+'</small></div>'+(detail?'<p>'+detail+'</p>':'')+'</div>';
+  const section=(label,html)=>'<section class="meal"><h4>'+label+'</h4>'+html+'</section>';
+  const group=(label,...ids)=>section(label,ids.map(id=>{
+    const more=id==='lotus'?link(orig(7),'原帖 ↗'):id==='mu'?link(orig(4),'原帖 ↗'):
+      id==='village'?link('https://you.ctrip.com/food/0/78512961.html','菜单 ↗'):
       id==='cheng'?link('https://www.trip.com/restaurant/china/chengjiang/detail/restaurant-151787533/','店址 ↗'):'';
-    return '<div class="eat" data-eat="'+id+'">'+eatLink(id)+'<p>'+dining[id][1]+(more?' '+more:'')+'</p></div>';
-  }).join('')+'</section>';
-  const simple=(label,place)=>'<section class="meal"><h4>'+label+'</h4><div class="eat">'+place+'</div></section>';
+    return row(eatLink(id),foodSource[id],dining[id][1]+(more?' '+more:''),id);
+  }).join(''));
+  const luchong=time=>section(time+'　午饭',
+    row(link(nearby('禄充风景区 洋芋饭','澄江市'),'禄充 · 洋芋饭 ↗'),'旧攻略 · 未选店')+
+    row(link(nearby('禄充 蓝海饭店','澄江市'),'蓝海饭店 ↗'),'另查的备选','禄充景区榕树湾 3 号。先问 14 点后还有没有铜锅饭。 '+
+      link('https://gs.ctrip.com/html5/you/foods/fooddetail/2171/16376602.html','携程 ↗')));
+  const area=(time,name,query,source)=>section(time+'　午饭',
+    row(link(nearby(query),name+' ↗'),source+' · 未选店'));
   let rows;
   if(all){
-    rows=group('抚仙湖',...lakeFood)+group('昆明',...cityFood);
+    rows='<p class="foodNote">旧攻略 10 条，餐厅截图 3 家。</p>'+
+      group('抚仙湖',...lakeFood)+group('昆明',...cityFood);
   }else if(day===0){
-    rows=simple('12:15　午饭','长水机场')+group('18:30　晚饭','cheng')+group('澄江备选','beef');
+    rows=alt?area('约 14:20','捞渔河湿地附近','捞渔河国家湿地公园 餐厅','按路线建议'):
+      luchong('约 14:00');
+    rows+=group('18:30　晚饭','cheng');
+    if(!alt)rows+=group('澄江 · 确认摊位后再去','beef');
   }else if(day===1){
-    rows=alt?simple('12:40　午饭',link(nearby('禄充风景区 铜锅洋芋饭','澄江市'),'禄充附近的铜锅洋芋饭 ↗')):
-      simple('11:00　咖啡',button('data-detail="lan"','阑珊宿花园 · 机位详情 ›','sharedLink'))+
-      group('12:15　午饭','village')+group('15:30　咖啡','mu');
-    rows+=group(alt?'18:30　晚饭':'19:00　晚饭','cheng')+group('其他备选','lotus','sunset');
+    if(plan().lunch){
+      const start=plan().list.find(([id])=>id==='lan')[1].slice(0,5);
+      rows=section(start+'　咖啡',row(button('data-detail="lan"','阑珊宿花园 ›','sharedLink'),'小红书',link(orig(8),'原帖 ↗')))+
+        group(plan().lunch+'　午饭','village')+group('15:30　咖啡','mu')+group('19:00　晚饭','cheng');
+    }else{
+      rows=luchong('12:40')+group('18:30　晚饭','cheng');
+    }
   }else if(day===2){
-    rows=alt?simple('11:55　午饭',link(nearby('海洪湿地公园 餐厅'),'海洪湿地附近 ↗')):
-      simple('12:20–13:00　午饭',link(nearby('斗南花卉市场 小吃'),'斗南花市附近的小吃 ↗'));
+    rows=alt?area('11:55','海洪湿地附近','海洪湿地公园 餐厅','旧攻略'):
+      area('12:20–13:00','斗南花市附近的小吃','斗南花卉市场 小吃','按路线建议');
     rows+=group('送机后　晚饭选一家','yin','ai')+group('宵夜','bbq')+group('其他备选','mushroom');
   }else{
     rows=group('11:20　午饭 · 翠湖、小西门','jiao','yin')+
@@ -363,14 +393,18 @@ function mealPlan(all=false){
   }
   return '<div class="foodtabs" role="group" aria-label="餐厅范围">'+filters+'</div>'+rows;
 }
+const routeSuffix=(p,i)=>p.suffix??(i?'-b':'');
 function switchDay(i,j,write=true){
  day=i;if(j!==undefined)plans[i]=j;render();
- if(write)history.replaceState(null,'','#day'+(i+1)+(plans[i]?'-b':''));
+ if(write)history.replaceState(null,'','#day'+(i+1)+routeSuffix(plan(),plans[i]));
  window.scrollTo(0,0);
 }
 function deep(){
- const m=location.hash.match(/^#day([1-4])(-b)?$/);
- if(m)switchDay(+m[1]-1,m[2]?1:0,false);else render()
+ const m=location.hash.match(/^#day([1-4])(-[bc])?$/);
+ if(!m)return render();
+ const i=Number(m[1])-1;
+ const j=days[i].plans.findIndex((p,n)=>routeSuffix(p,n)===(m[2]||''));
+ switchDay(i,Math.max(j,0),false);
 }
 function showSection(hash){
   if(!['#atlas','#notes','#credits','#food'].includes(hash))return;
@@ -401,6 +435,11 @@ document.addEventListener('click',async e=>{
  if(d.jump){let [i,j,idx]=d.jump.split(',').map(Number);$('#detail').close();switchDay(+i,+j);selectStop(idx);$('#stop'+idx).scrollIntoView({block:'center'});return}
  if(d.zoom!=null)return selectStop(+d.zoom,true);
  if(d.stop!=null){selectStop(+d.stop);$('#stop'+d.stop).scrollIntoView({block:'center'});return}
+ if(d.lunch!=null){
+   $('#meals').innerHTML=mealPlan();
+   showSection('#food');
+   return;
+ }
  if(d.menu){
    $('#meals').innerHTML=mealPlan(d.menu==='all');
    $('#meals [aria-pressed="true"]').focus({preventScroll:true});

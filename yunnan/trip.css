@@ -147,6 +147,10 @@ nav { gap:25px; font-size:15px; font-weight:550 }
 .meal { display:block; margin-top:16px }
 .meal h4 { font-size:14px; margin:0 0 7px; color:var(--rust); font-weight:600 }
 .eat { padding:6px 0 }
+.eatName { display:flex; align-items:baseline; gap:2px 10px; flex-wrap:wrap }
+.eatName small,.foodNote { font-size:13px; color:var(--muted) }
+.eatName small { white-space:nowrap }
+.step [data-lunch] { display:block; font-size:14px; padding:3px 0 }
 .eat a,.eat b { font-weight:560; font-size:15px }
 .eat p { margin:3px 0 0; font-size:14px }
 .eat p a { font-size:13px; white-space:nowrap }
