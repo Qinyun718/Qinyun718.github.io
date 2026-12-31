@@ -89,7 +89,7 @@ function sendOffPlans(id){
     }
   ];
 }
-// 返程时间未填时只给出上午安排。和送机日一样，按起飞前四小时倒推。
+// 未填航班时显示完整路线。按起飞前四小时倒推，给还车、接驳和登机留时间。
 function leaveBy(time){
   const [h,m]=time.split(':').map(Number);
   return h*60+m-240;
@@ -100,20 +100,26 @@ function clockText(minutes){
 }
 function returnPlan(time=''){
   const latest=time?leaveBy(time):Infinity;
-  const walk=latest>=645; // 09:30 出门，至少逛半小时，再留 45 分钟回住处。
-  const lunch=latest>=750;
-  const end=Math.min(645,latest-45);
+  const walk=latest>=615; // 09:00 起至少逛半小时，再留 45 分钟回住处退房。
+  const stairs=latest>=720; // 12:00 从虹山出发
+  const lunch=latest>=810;  // 13:30 从潘家湾出发
+  const end=Math.min(600,latest-45);
   const list=[];
-  if(walk)list.push(['geng','09:30–'+clockText(end),'',
-    '从住处去公园，沿开放的湖边步道散步。先拍海鸥掠过水面，再朝西山方向拍合照。'+
-    (end<645?'早点折返，留时间退房。':'遇到围挡就原路返回。')]);
-  list.push(['stay',lunch?'11:00–12:15':walk?clockText(end)+' 后':'出发前','',
-    lunch?'退房后寄存行李，11:30 在附近吃饭。走之前记得取行李。':
-    walk?'回住处退房、拿行李，午饭留到机场。':'先退房、拿行李，直接去机场。']);
-  list.push(['air','按航班时间','55–85','先按租车订单去还车点，再去航站楼。还车和接驳另留 30–45 分钟。']);
+  if(walk)list.push(['geng','09:00–'+clockText(end),'',
+    '沿湖边步道拍海鸥，朝西山方向拍合照。'+clockText(end)+' 往回走。']);
+  list.push(['stay',walk?clockText(end+15)+'–'+clockText(end+35):'出发前','',
+    stairs?'行李随车带走，10:35 从酒店出发去虹山。':'退房，带齐行李，直接去机场。']);
+  if(stairs)list.push(['school',places.school.light,'30–40',
+    '到驿站后往右下坡约 50 米，找居民楼外的台阶。站在楼梯下往上拍，给住户留出通道。12:00 回到车上。']);
+  if(lunch)list.push(['pan',places.pan.light,'15–25',
+    '潘家湾 11–12 号。可以点烤鱼配米饭。13:30 吃完直接去机场。','午饭']);
+  list.push(['air',lunch?'14:10–14:35':stairs?'12:45–13:05':'按航班时间',lunch?'40–65':stairs?'45–65':'55–85',
+    '按租车订单导航到还车点，还车和接驳另留 30–45 分钟。']);
   return {
-    name:walk?'海埂公园':'海埂返程',focus:0,suffix:'',lunchNearby:lunch,
-    note:!walk?'航班较早，退房后直接去机场。':lunch?'上午逛海埂公园，回住处附近吃午饭，再去长水机场。':'上午在海埂公园走一小段，回住处拿行李后去机场。',
+    name:stairs?'海埂 → 虹山 → 长水机场':'海埂 → 长水机场',focus:stairs?2:0,suffix:'',
+    note:lunch?'退房后去虹山拍冬樱，在潘家湾吃午饭，13:30 去机场。':
+      stairs?'退房后去虹山，12:00 从楼梯附近直接去机场，午饭在机场吃。':
+      walk?'上午逛海埂公园，退房后直接去机场。':'航班较早，退房后直接去机场。',
     list
   };
 }
@@ -147,7 +153,7 @@ const days = [
     plans: sendOffPlans('yin')
   },
   {
-    date: '1月4日', week: '周一', name: '海埂 → 长水机场',
+    date: '1月4日', week: '周一', get name(){return this.plans[0].name},
     plans: [returnPlan()]
   }
 ];

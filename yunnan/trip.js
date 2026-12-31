@@ -16,7 +16,7 @@ function driveLeg(i){
 }
 const near=id=>['lu','bi','s','hong','lan','mu','base','ying','fuwan'].includes(id)?'澄江市':'昆明市';
 const nav=id=>nearby(parking(id)==='lu'?'波息湾停车场':id==='yi'?'沐春园':id==='s'?'益湖嘉里农家乐':places[id].nav,near(id));
-const segment=(a,b)=>'https://uri.amap.com/navigation?from='+gcj[a].join(',')+','+encodeURIComponent(a==='lu'?'禄充景区（估算）':places[a].short)+'&to='+gcj[b].join(',')+','+encodeURIComponent(places[b].short)+'&mode=car&policy=0&coordinate=gaode&src=yunnan-photo&callnative=1';
+const segment=(a,b)=>'https://uri.amap.com/navigation?from='+gcj[a].join(',')+','+encodeURIComponent(a==='lu'?'禄充景区（估算）':a==='pan'?'潘家湾地铁站（估算）':a==='school'?'虹山小学附近（估算）':places[a].short)+'&to='+gcj[b].join(',')+','+encodeURIComponent(places[b].short)+'&mode=car&policy=0&coordinate=gaode&src=yunnan-photo&callnative=1';
 const src=(p,n)=>'ref/'+(p.ref||p.id)+'-'+n+'.jpg';
 function photoCredit(p){
   if(p.credit)return link(p.credit.url,p.credit.author+' ↗')+' · '+link(p.credit.license,'CC BY-SA 4.0');
@@ -37,7 +37,7 @@ const addOns=[
 ];
 let day=0,plans=[0,0,0,0],active=0,album,frame,markers=[],routes=[],pins=[],dd=0;
 const plan=()=>days[day].plans[plans[day]];
-const isRestaurant=id=>id==='ai'||id==='yin';
+const isRestaurant=id=>['ai','yin','pan'].includes(id);
 const restaurantIndex=()=>plan().list.findIndex(([id])=>isRestaurant(id));
 const selectedRestaurant=()=>plan().list[restaurantIndex()][0];
 const otherRestaurant=()=>selectedRestaurant()==='ai'?'yin':'ai';
@@ -49,6 +49,7 @@ function setLunches(swap){
 const params=new URLSearchParams(location.search);
 if(params.get('lunch')==='yin'||(params.get('day3Lunch')||params.get('dinner'))==='ai')setLunches(true);
 function switchRestaurantButton(){
+  if(![0,2].includes(day))return '';
   const id=otherRestaurant();
   return button('data-restaurant="'+id+'"','和 '+(day===0?3:1)+' 号对调，改吃'+places[id].short+' ›','sharedLink');
 }
@@ -75,7 +76,7 @@ function isStay(i){
 }
 function stayLabel(){
   if(day===2)return '海埂公园附近住宿';
-  return plan().lunchNearby?'退房、午饭':'退房取行李';
+  return '退房取行李';
 }
 function stopName(i){
   return isStay(i)?stayLabel():places[plan().list[i][0]].short;
@@ -153,6 +154,8 @@ function labels(){
    const w=label.offsetWidth+4,h=label.offsetHeight+2;
    const center=Math.min(Math.max(2,pt.x-w/2),box.x-w-2);
    const candidates=[['',pt.x+19,pt.y-14],['left',pt.x-w-19,pt.y-14],['down',center,pt.y+19],['up',center,pt.y-h-17]];
+   // 窄屏上虹山紧挨缩放按钮和餐厅，允许把标签挪到图钉右上方。
+   if(pins[i]==='school')candidates.push(['up',Math.max(49,pt.x-8),pt.y-h-17]);
    if(day===2&&pins[i]==='geng'){
      candidates.push(['down',pt.x-w,pt.y+19],['up',pt.x-w,pt.y-h-17]);
    }
@@ -201,7 +204,7 @@ function plot(){
   const numbers=stops.flatMap((v,i)=>v===id?[i+1]:[]);
   const sharedLake=id==='lu'&&numbers.length>1;
   const name=isStay(first)?'海埂公园附近住宿（估算）':sharedLake?'笔架山 / 大枯树':id==='lu'?'波息湾大枯树':places[id].short;
-  const caption=isStay(first)?'海埂住宿':name;
+  const caption=isStay(first)?'海埂住宿':id==='geng'&&numbers.length>1?'海埂公园 / 住宿':name;
   const m=L.marker(geo[id],{title:name,keyboard:true,icon:L.divIcon({className:'marker',iconSize:[29,29],iconAnchor:[14,14],html:'<span class="poi">'+numbers.join('/')+'</span><span class="maplabel">'+caption+'</span>'})});
   m.on('click',()=>sharedLake?compareGroup('lu'):openStop(id===stops[active]?active:first));m.addTo(group);markers.push(m);
  });
@@ -240,7 +243,7 @@ function treeReference(){
 function actions(p,more=true){
   const label=isRestaurant(p.id)?'餐厅详情':p.id==='base'?'酒店详情':p.id==='air'?'机场详情':'机位详情';
   const info=more?button('data-detail="'+p.id+'"',label+' ›','more'):
-    sources[p.id]?link(sources[p.id],isRestaurant(p.id)?'门店和菜单 ↗':p.id==='base'?'酒店页面 ↗':'位置来源 ↗','more'):'';
+    sources[p.id]?link(sources[p.id],p.id==='pan'?'门店信息 ↗':isRestaurant(p.id)?'门店和菜单 ↗':p.id==='base'?'酒店页面 ↗':'位置来源 ↗','more'):'';
   return '<div class="actions">'+link(nav(p.id),arrow+' 高德地图','go')+button('data-copy="'+p.id+'"','复制地名','soft')+info+'</div>';
 }
 function legTo(i,drive){
@@ -250,9 +253,11 @@ function legTo(i,drive){
   if(!leg)return '<div class="leg walk"><span>'+(isStay(i)?'就近回住处':'步行去吃饭，车留在波息湾。')+'</span></div>';
   const km=leg[0];
   const route=isStay(i)?'<span>按公园正门估算</span>':
-    isStay(i-1)?link(segment(prev,id),'参考路线 ↗'):
+    id==='school'?link(nav(id),'高德搜驿站 ↗'):
+    id==='pan'?link(nav(id),'高德搜餐厅 ↗'):
+    isStay(i-1)||prev==='school'||prev==='pan'?link(segment(prev,id),'参考路线 ↗'):
     id==='lu'?link(nav('lu'),'高德搜停车场 ↗'):link(segment(prev,id),'高德路线 ↗');
-  const dist=km<1?Math.round(km*1000)+' 米':km+' 公里';
+  const dist=(day===3?'约 ':'')+(km<1?Math.round(km*1000)+' 米':km+' 公里');
   const lunch=plan().lunch&&prev==='lan'&&id==='mu'
     ?'<div class="break"><b>'+plan().lunch+'　午饭</b><br>'+eatLink('village')+
       '<p>小湾村 75 号。'+plan().lunch.slice(-5)+'–15:20 在小湾村自由活动。</p></div>':'';
@@ -292,7 +297,7 @@ function flight(){
   $('label[for="flight"]').textContent=day===2?'朋友的航班':'航班起飞时间';
   $('#flightHint').textContent=day===2
     ?'出发提醒按起飞前 4 小时算，含去机场的车程。'
-    :'填入国内航班时间，按提前 4 小时出发倒推，含车程、还车和接驳。';
+    :v?'提前 4 小时出发，含车程、还车和接驳。':'默认航班在 17:30 或之后。输入国内航班时间可调整行程。';
   if(day===2){
     $('#intro').textContent=v&&v!==departureFlight
       ?'航班改为 '+v+'，请看地图下的出发提醒。下方行程按 '+departureFlight+' 编排。'
@@ -307,7 +312,9 @@ function flight(){
       :'最晚 '+out+' 出发去机场。'+(t<830?'跳过市区聚餐，提前出发。':'午饭需要提前或缩短。');
     return;
   }
-  $('#limit').textContent='建议 '+out+' 前从海埂出发。'+(!plan().lunchNearby&&plan().list[0][0]==='geng'?'午饭留到机场。':'');
+  const from=plan().list.at(-2)[0];
+  const area=from==='pan'?'潘家湾':from==='school'?'虹山':'海埂';
+  $('#limit').textContent='最晚 '+out+' 从'+area+'出发去机场。';
 }
 $('#flight').oninput=e=>{
   times[day]=e.target.value;
@@ -340,7 +347,7 @@ function render(){
   $('#totals').dataset.overview='约 '+Math.round(km)+' 公里 <span>'+duration(lo)+'–'+duration(hi)+'</span>';
   $('#mapstops').innerHTML=p.list.map(([id,t],i)=>{
     const start=t.match(/^[0-9]{2}:[0-9]{2}/)?.[0]||(id==='air'?'按航班':t);
-    const label=isStay(i)&&day===2?'海埂住宿':id==='bi'?'笔架山':id==='lu'?'大枯树':id==='base'&&day===0?(i===2?'入住化妆':'回酒店'):
+    const label=isStay(i)?(day===2?'海埂住宿':'退房'):id==='bi'?'笔架山':id==='lu'?'大枯树':id==='base'&&day===0?(i===2?'入住化妆':'回酒店'):
       stopName(i).replace('阑珊宿花园','阑珊宿').replace('酒店','').replace('MU · ','');
     const meal=id==='lu'?button('data-lake-meal="'+i+'"','<span>'+p.lunchAtLake.slice(0,5)+'</span><b>禄充午饭</b>'):'';
     return meal+button('data-stop="'+i+'" aria-label="第'+(i+1)+'站 '+stopName(i)+' '+start+'"',
@@ -465,7 +472,7 @@ const foodSource={
   cheng:'旧攻略 · 酒店内备选', village:'旧攻略 · 小湾村午饭', mu:'旧攻略 · 小红书',
   beef:'旧攻略 · 群友分享', lotus:'旧攻略 · 小红书', sunset:'旧攻略',
   yin:'餐厅截图', ai:'旧攻略', bbq:'旧攻略 · 群友分享', mushroom:'旧攻略 · 群友分享',
-  jiao:'餐厅截图', kong:'餐厅截图', zozo:'旧攻略 · 饮品卡'
+  pan:'同品牌分店', jiao:'餐厅截图', kong:'餐厅截图', zozo:'旧攻略 · 饮品卡'
 };
 function mealPlan(all=false){
   const filters=button('data-menu="day" aria-pressed="'+!all+'"',days[day].date,all?'':'on')+
@@ -473,8 +480,9 @@ function mealPlan(all=false){
   const row=(name,source,detail='',id='')=>'<div class="eat"'+(id?' data-eat="'+id+'"':'')+'>'+
     '<div class="eatName">'+name+'<small>'+source+'</small></div>'+(detail?'<p>'+detail+'</p>':'')+'</div>';
   const section=(label,html)=>'<section class="meal"><h4>'+label+'</h4>'+html+'</section>';
+  const panLink=link(nav('pan'),'阿娇魏道（潘家湾 11–12 号）↗');
   const group=(label,...ids)=>section(label,ids.map(id=>{
-    const more=isRestaurant(id)?link(sources[id],'菜单 ↗'):id==='lotus'?link(orig(7),'原帖 ↗'):id==='mu'?link(orig(4),'原帖 ↗'):
+    const more=id==='jiao'?'返程可去'+panLink:isRestaurant(id)?link(sources[id],'菜单 ↗'):id==='lotus'?link(orig(7),'原帖 ↗'):id==='mu'?link(orig(4),'原帖 ↗'):
       id==='village'?link('https://you.ctrip.com/food/0/78512961.html','菜单 ↗'):
       id==='cheng'?link('https://www.trip.com/restaurant/china/chengjiang/detail/restaurant-151787533/','店址 ↗'):'';
     return row(eatLink(id),foodSource[id],dining[id][1]+(more?' '+more:''),id);
@@ -497,7 +505,8 @@ function mealPlan(all=false){
     rows=group(places[selectedRestaurant()].light+'　送机前一起吃午饭',selectedRestaurant())+
       switchRestaurantButton()+group('留昆明的人可选 · 宵夜','bbq');
   }else{
-    rows=plan().lunchNearby?section('11:30　午饭',row('海埂公园附近','店名待定','退房后就近吃。收藏里还没有确认在这一带的店。')):
+    rows=restaurantIndex()>=0?section(places.pan.light+'　午饭',
+      row(panLink,foodSource.pan,'从虹山开车约 15–25 分钟。'+places.pan.shot+'。'+link(sources.pan,'门店信息 ↗'),'pan')):
       section('返程',row('先去机场','按航班时间安排用餐'));
   }
   return '<div class="foodtabs" role="group" aria-label="餐厅范围">'+filters+'</div>'+rows;
