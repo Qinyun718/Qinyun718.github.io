@@ -337,6 +337,8 @@ dialog::backdrop { background:#10292199; backdrop-filter:blur(4px) }
   .days span { font-size:12px }
   #totals { font-size:13px }
   #mapstops:has(button:nth-child(5)) b { font-size:12px }
+  #mapstops:has(button:nth-child(6)) { display:grid; grid-template-columns:repeat(3,1fr); row-gap:10px }
+  #mapstops button:nth-child(4):nth-last-child(3) { border-left:0 }
   .tile .cover { aspect-ratio:1.25 }
   .tile em { font-size:12px; left:6px; bottom:6px; padding:3px 6px }
   .choice { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 12px }
