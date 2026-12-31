@@ -6,7 +6,7 @@ const pin='<svg width="15" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 const car='<svg width="17" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 17h18v-6l-3-7H6l-3 7v6Zm0-6h18M6 14h2m8 0h2M5 17v3m14-3v3"/></svg>';
 const arrow='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m21 3-8 18-2-8-8-2Z"/></svg>';
 const orig=i=>'https://www.xiaohongshu.com/explore/'+refs[i][2];
-const near=id=>['lu','yue','s','hong','lan','mu','base','ying','fuwan'].includes(id)?'澄江市':'昆明市';
+const near=id=>['wheel','lu','yue','s','hong','lan','mu','base','ying','fuwan'].includes(id)?'澄江市':'昆明市';
 const nav=id=>nearby(id==='yi'?'沐春园':id==='s'?'益湖嘉里农家乐':places[id].nav,near(id));
 const segment=(a,b)=>'https://uri.amap.com/navigation?from='+gcj[a].join(',')+','+encodeURIComponent(places[a].short)+'&to='+gcj[b].join(',')+','+encodeURIComponent(places[b].short)+'&mode=car&policy=0&coordinate=gaode&src=yunnan-photo&callnative=1';
 const src=(p,n)=>'ref/'+(p.ref||p.id)+'-'+n+'.jpg';
@@ -17,15 +17,16 @@ function photoCredit(p){
 }
 document.addEventListener('error',e=>{
  const img=e.target;
- if(img.tagName!=='IMG'||!img.src.includes('c-ctrip.com'))return;
+ if(img.tagName!=='IMG'||(!img.src.includes('c-ctrip.com')&&img.src!==scenery.wheel))return;
+ if(img.src===scenery.wheel){img.hidden=true;img.style.display='none';return}
  img.hidden=true;
  if(img.closest('.photo'))img.closest('.photo').hidden=true;
  if(img.closest('#pic'))$('#pic').textContent='图片未加载，可点下方链接查看。';},true);
-const addOns=[[['lu','hong'],['ying','lu','hong']],[['s','ying','fuwan'],['s','yue','ying','fuwan'],['lan','mu']],[['yi','yang','chun','central','shuang','hai'],['yang','chun','central','shuang','hai'],['dou','yi','yang']],[['news','yang','hai'],['cui','hai']]];
+const addOns=[[['ying','yue'],['wheel','yue'],['wheel','ying','yue']],[['lu','fuwan'],['hong','lu'],['hong','yue','lu'],['lan','mu']],[['yi','yang','chun','central','shuang','hai'],['yang','chun','central','shuang','hai'],['dou','yi','yang']],[['news','yang','hai'],['cui','hai']]];
 let day=0,plans=[0,0,0,0],active=0,album,frame,markers=[],routes=[],pins=[],dd=0;
 const plan=()=>days[day].plans[plans[day]];
 const lunches={
-  0:{key:'lunch',ids:['ring','jiao','jun'],make:arrivalPlans},
+  0:{key:'lunch',ids:['jiao','ring','jun'],make:arrivalPlans},
   2:{key:'day3Lunch',ids:['yin','ai'],make:sendOffPlans}
 };
 const isRestaurant=id=>Object.values(lunches).some(menu=>menu.ids.includes(id));
@@ -52,7 +53,7 @@ function changeRestaurant(el,id){
   const top=$(target).getBoundingClientRect().top;
   const open=$$('.fold[open]');
   days[day].plans=menu.make(id);
-  if(day===0&&id==='jun')plans[0]=1;
+  if(day===0&&id==='jun'&&plans[0]===1)plans[0]=0;
   const url=new URL(location.href);
   if(day===0)url.hash='day1'+routeSuffix(plan(),plans[0]);
   if(day===2)url.searchParams.delete('dinner');
@@ -186,7 +187,7 @@ function plot(){
 }
 function gallery(p,long=false){
   if(!p.pics.length){
-    const caption=p.id==='yue'?'月亮湾白沙滩 · 携程 YoYo_7F0G4X0Q':'携程景点图';
+    const caption=p.id==='wheel'?'仙湖奇迹世界 · 玉溪网':p.id==='yue'?'月亮湾白沙滩 · 携程 YoYo_7F0G4X0Q':'携程景点图';
     return scenery[p.id]?link(sources[p.id],'<img loading="lazy" alt="'+p.short+'" src="'+scenery[p.id]+'"><span>'+caption+' ↗</span>','remote'):'';
   }
   const shared=p.ref===2;
@@ -229,6 +230,15 @@ function legTo(i,drive){
     ?'<div class="break"><b>'+plan().lunch+'　午饭</b><br>'+eatLink('village')+
       '<p>小湾村 75 号。'+plan().lunch.slice(-5)+'–15:20 休息、补妆、换婚纱。</p></div>':'';
   return lunch+'<div class="leg">'+car+'<span>'+(lunch?'从阑珊宿约 ':'')+dist+' · '+drive+' 分钟</span>'+route+'</div>';
+}
+function walkFromHotel(id){
+  const p=places[id];
+  return '<div class="walkLeg">从酒店步行约 200 米到园区</div>'+
+    '<article class="step" id="walkStop">'+button('data-detail="'+id+'" aria-label="查看摩天轮机位"','4','num')+
+    '<div class="timebar"><span class="time">'+p.light+'</span><h3>'+button('data-detail="'+id+'"',p.short)+'</h3></div>'+
+    '<p>进园后找能拍全摩天轮的位置，日落前拍剪影。人多就不排队乘坐。</p>'+
+    link(nav(id),pin+p.nav,'dest')+gallery(p)+actions(p)+
+    '<p class="walkBack">18:30 步行回酒店，19:00 在澄宴中餐厅吃饭。</p></article>';
 }
 function showStep([id,t,drive,detail,optional],i){
   const p=places[id],estimate=cityEstimate(i);
@@ -289,11 +299,12 @@ function render(){
   const duration=n=>n>=60?Math.floor(n/60)+'小时'+(n%60?n%60+'分':''):n+'分';
   $('#totals').textContent='约 '+Math.round(km)+' 公里 · '+duration(lo)+'–'+duration(hi);
   $('#mapstops').innerHTML=p.list.map(([id,t],i)=>{
-    const start=t.match(/^[0-9]{2}:[0-9]{2}/)?.[0]||'按航班';
+    const start=t.match(/^[0-9]{2}:[0-9]{2}/)?.[0]||(id==='air'?'按航班':t);
     return button('data-stop="'+i+'" aria-label="第'+(i+1)+'站 '+stopName(i)+' '+start+'"',
       '<span>'+start+'</span><b>'+stopName(i).replace('阑珊宿花园','阑珊宿').replace(' · 波息湾','').replace('酒店','').replace('MU · ','')+'</b>');
   }).join('');
-  $('#timeline').innerHTML=p.list.map(showStep).join('');
+  if(p.walk)$('#mapstops').insertAdjacentHTML('beforeend',button('data-walk aria-label="17:30 步行去摩天轮"','<span>17:30</span><b>摩天轮</b>'));
+  $('#timeline').innerHTML=p.list.map(showStep).join('')+(p.walk?walkFromHotel(p.walk):'');
   $('#meals').innerHTML=mealPlan();
   $$('.fold').forEach(el=>el.open=false);
   $('.timer').hidden=day<2;
@@ -310,6 +321,7 @@ function openPlace(id,compare=false){
   $('#detailTitle').textContent=isRestaurant(id)?'餐厅详情':id==='base'?'住宿':id==='air'?'机场':'机位详情';
   const p=places[id],item=(t,v)=>v?'<div class="info"><b>'+t+'</b><p>'+v+'</p></div>':'';
   const when=days.flatMap((d,i)=>d.plans.flatMap((v,j)=>{
+    if(v.walk===id)return [button('data-jump="'+i+','+j+',walk"',d.date+' · '+v.name,'soft')];
     const stop=v.list.findIndex(([key],k)=>key===id && !(id==='cui'&&(i===2||k===0)));
     if(stop<0)return [];
     return [button('data-jump="'+i+','+j+','+stop+'"',d.date+' · '+v.name,'soft')];
@@ -455,7 +467,7 @@ function switchDay(i,j,write=true){
  window.scrollTo(0,0);
 }
 function deep(){
- const m=location.hash.match(/^#day([1-4])(-[bc])?$/);
+ const m=location.hash.match(/^#day([1-4])(-[bcd])?$/);
  if(!m)return render();
  const i=Number(m[1])-1;
  const j=days[i].plans.findIndex((p,n)=>routeSuffix(p,n)===(m[2]||''));
@@ -482,12 +494,23 @@ window.onhashchange=()=>{
 };
 $('#overview').onclick=fit;
 $('#next').onclick=()=>{if(day<3)switchDay(day+1);else showSection('#atlas')};
+function showWalk(){
+  selectStop(plan().list.length-1);
+  $$('#mapstops button,.step').forEach(el=>el.classList.toggle('sel',el.hasAttribute('data-walk')||el.id==='walkStop'));
+  $('#walkStop').scrollIntoView({block:'center'});
+}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.classList.contains('close'))return b.closest('dialog').close();
  if(d.day!=null)return switchDay(+d.day);
  if(d.variant!=null)return switchDay(day,+d.variant);
- if(d.jump){let [i,j,idx]=d.jump.split(',').map(Number);$('#detail').close();switchDay(+i,+j);selectStop(idx);$('#stop'+idx).scrollIntoView({block:'center'});return}
+ if(d.walk!=null)return showWalk();
+ if(d.jump){
+   const [i,j,idx]=d.jump.split(',');
+   $('#detail').close();switchDay(+i,+j);
+   if(idx==='walk')return showWalk();
+   selectStop(+idx);$('#stop'+idx).scrollIntoView({block:'center'});return;
+ }
  if(d.zoom!=null)return selectStop(+d.zoom,true);
  if(d.stop!=null){selectStop(+d.stop);$('#stop'+d.stop).scrollIntoView({block:'center'});return}
  if(d.restaurant)return changeRestaurant(b,d.restaurant);

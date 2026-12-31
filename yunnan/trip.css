@@ -374,3 +374,16 @@ dialog::backdrop { background:#10292199; backdrop-filter:blur(4px) }
   #totals { font-size:11px }
   .outline { padding-inline:6px }
 }
+
+.walkLeg { padding:18px 0 14px 48px; color:var(--muted); font-size:14px }
+#walkStop .dest { text-decoration:none }
+#walkStop .remote img { height:auto; aspect-ratio:2 / 1 }
+#walkStop .walkBack { margin:17px 0 0; padding-top:13px; border-top:1px solid var(--line) }
+@media (max-width:900px) { .walkLeg { padding-left:39px } }
+@media (max-width:600px) {
+  .walkLeg { padding-left:37px }
+  .plans:has(button:nth-child(4)) button { flex:auto; font-size:13px; padding:8px 2px }
+}
+@media (max-width:365px) {
+  .plans:has(button:nth-child(4)) { display:grid; grid-template-columns:1fr 1fr }
+}
